@@ -9,7 +9,7 @@ import { useColors } from "@/hooks/useColors";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
-/** The four tabs in the bar, in order. Other tab routes (search, progress, news) stay hidden. */
+/** The five tabs in the bar, in order. Other tab routes (progress, news) stay hidden. */
 export const MF_TABS: {
   route: string;
   label: string;
@@ -18,6 +18,7 @@ export const MF_TABS: {
 }[] = [
   { route: "index", label: "Home", icon: "home-outline", iconActive: "home" },
   { route: "courses", label: "Courses", icon: "compass-outline", iconActive: "compass" },
+  { route: "search", label: "Search", icon: "search-outline", iconActive: "search" },
   { route: "store", label: "Kits", icon: "bag-handle-outline", iconActive: "bag-handle" },
   { route: "profile", label: "Me", icon: "person-outline", iconActive: "person" },
 ];
@@ -33,7 +34,7 @@ export function useTabBarBottom() {
 }
 
 /**
- * The website's phone bar: a floating navy pill with four tabs. The active tab
+ * The website's phone bar: a floating navy pill with five tabs. The active tab
  * gets a turquoise pill with navy text.
  *
  * `badges` and `dots` are keyed by route name (e.g. the cart count on "store").
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
     right: 12,
     height: MF_TAB_BAR_HEIGHT,
     flexDirection: "row",
-    gap: 4,
+    gap: 2,
     padding: 6,
     borderRadius: 22,
     borderWidth: 2,
