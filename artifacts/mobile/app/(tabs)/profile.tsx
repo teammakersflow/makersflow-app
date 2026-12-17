@@ -41,6 +41,10 @@ import { Product } from "@/data/mockData";
 import { productService } from "@/services/productService";
 import { useFavorites } from "@/context/FavoritesContext";
 import { getAvatarSource } from "@/constants/avatars";
+import Constants from "expo-constants";
+import { HeaderIconButton, ScreenHeader } from "@/components/ScreenHeader";
+import { MFButton } from "@/components/mf";
+import { useThemePreference, type ThemePreference } from "@/hooks/useThemePreference";
 
 interface MenuItem {
   icon: string;
@@ -64,7 +68,7 @@ export default function ProfileScreen() {
   const { courseProgress } = useProgress();
   const { wishlistProductIds } = useFavorites();
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const [themePref, setThemePref] = useThemePreference();
 
   const [wishlistProducts, setWishlistProducts] = useState<Product[]>([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
@@ -368,60 +372,141 @@ export default function ProfileScreen() {
 
   const { panHandlers, SwipeIndicator } = useTabSwipe("/(tabs)/profile");
 
+  // Redesign: text colours that must follow the theme (the stat text keeps its
+  // `styles.statLabel` / `styles.statNum` names, which the tests read).
+  const styles = React.useMemo(
+    () => ({
+      ...baseStyles,
+      statNum: [baseStyles.statNum, { color: colors.foreground }],
+      statLabel: [baseStyles.statLabel, { color: colors.slate }],
+    }),
+    [colors],
+  );
+  const removeColor = colors.isDark ? colors.orange : colors.destructive;
+  const appVersion = Constants.expoConfig?.version;
+
+  const themeOptions: { key: ThemePreference; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
+    { key: "system", label: "Phone", icon: "phone-portrait-outline" },
+    { key: "light", label: "Light", icon: "sunny-outline" },
+    { key: "dark", label: "Dark", icon: "moon-outline" },
+  ];
+
+  // Theme switch (follows the phone by default). Shown to guests too.
+  const appearanceSection = (
+    <View style={styles.section}>
+      <Text style={[styles.sectionTitle, { color: colors.slate }]} accessibilityRole="header">Appearance</Text>
+      <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.outline, padding: 14, gap: 10 }]}>
+        <View
+          style={[styles.segment, { backgroundColor: colors.cloud, borderColor: colors.line }]}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="App theme"
+        >
+          {themeOptions.map((opt) => {
+            const selected = themePref === opt.key;
+            const fg = selected ? (colors.isDark ? colors.navy : "#FFFFFF") : colors.foreground;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  setThemePref(opt.key);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected, checked: selected }}
+                accessibilityLabel={opt.key === "system" ? "Follow phone setting" : `${opt.label} theme`}
+                style={[
+                  styles.segmentBtn,
+                  selected && { backgroundColor: colors.isDark ? colors.turquoise : colors.navy },
+                ]}
+              >
+                <Ionicons name={opt.icon} size={15} color={fg} />
+                <Text style={[styles.segmentText, { color: fg }]}>{opt.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={[styles.segmentNote, { color: colors.slate }]}>
+          {themePref === "system"
+            ? "Follows your phone's light or dark mode."
+            : `Always ${themePref}, whatever your phone uses.`}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const menuRow = (item: MenuItem, idx: number, count: number) => (
+    <React.Fragment key={item.label}>
+      <Pressable
+        style={({ pressed }) => [styles.menuItem, pressed && { backgroundColor: colors.cloud }]}
+        onPress={item.onPress}
+        accessibilityRole="button"
+        accessibilityLabel={item.label}
+      >
+        <View style={[styles.menuIconBox, { backgroundColor: item.danger ? colors.peach : colors.mint }]}>
+          <Ionicons name={item.icon as any} size={16} color={item.danger ? colors.peachInk : colors.mintInk} />
+        </View>
+        <Text style={[styles.menuLabel, { color: item.danger ? removeColor : colors.foreground }]}>
+          {item.label}
+        </Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.slate} />
+      </Pressable>
+      {idx < count - 1 && <View style={[styles.menuDivider, { backgroundColor: colors.line }]} />}
+    </React.Fragment>
+  );
+
   // ── Guest / signed-out state ─────────────────────────────────────────────────
   if (!user) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background, flex: 1 }]} {...panHandlers}>
         <SwipeIndicator />
-        {/* Header */}
-        <View style={{ paddingTop: topPad + 16, paddingHorizontal: 20, paddingBottom: 8 }}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Profile</Text>
-        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 100 }} showsVerticalScrollIndicator={false}>
+          <ScreenHeader title="Profile" variant="large" back={false} />
 
-        {/* Guest Banner */}
-        <View style={{ marginHorizontal: 20, borderRadius: 20, backgroundColor: '#0B6FAD', padding: 28, alignItems: 'center', gap: 12, marginBottom: 24 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
-            <Ionicons name="person" size={36} color="#fff" />
+          {/* Guest Banner */}
+          <View style={[styles.profileCard, { backgroundColor: colors.mint, borderColor: colors.outline }]}>
+            <View style={[styles.avatar, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+              <Ionicons name="person" size={34} color={colors.foreground} />
+            </View>
+            <Text style={[styles.name, { color: colors.foreground, textAlign: "center" }]}>Welcome to MakersFlow</Text>
+            <Text style={[styles.email, { color: colors.bodySlate, textAlign: "center", lineHeight: 20 }]}>
+              Sign in to access your profile, track courses, and manage your learning journey.
+            </Text>
+            <View style={{ alignSelf: "stretch", gap: 10, marginTop: 6 }}>
+              <MFButton title="Sign In" variant="primary" fullWidth onPress={() => router.push("/(auth)/login")} />
+              <MFButton title="Create Account" variant="secondary" fullWidth onPress={() => router.push("/(auth)/register")} />
+            </View>
           </View>
-          <Text style={{ fontFamily: 'Fredoka_700Bold', fontSize: 22, color: '#fff', textAlign: 'center' }}>Welcome to MakersFlow</Text>
-          <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: 'rgba(255,255,255,0.8)', textAlign: 'center', lineHeight: 20 }}>
-            Sign in to access your profile, track courses, and manage your learning journey.
-          </Text>
-          <Pressable
-            style={{ marginTop: 4, backgroundColor: '#fff', borderRadius: 28, paddingVertical: 13, paddingHorizontal: 36, alignItems: 'center', width: '100%' }}
-            onPress={() => router.push('/(auth)/login')}
-          >
-            <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#0B6FAD' }}>Sign In</Text>
-          </Pressable>
-          <Pressable
-            style={{ borderRadius: 28, paddingVertical: 13, paddingHorizontal: 36, alignItems: 'center', width: '100%', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)' }}
-            onPress={() => router.push('/(auth)/register')}
-          >
-            <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#fff' }}>Create Account</Text>
-          </Pressable>
-        </View>
 
-        {/* Teaser menu items (non-interactive) */}
-        <View style={{ marginHorizontal: 20, gap: 10 }}>
-          {[
-            { icon: 'book-outline', label: 'My Courses' },
-            { icon: 'stats-chart-outline', label: 'My Progress' },
-            { icon: 'heart-outline', label: 'Favorites & Watch Later' },
-            { icon: 'cart-outline', label: 'Store' },
-          ].map((item) => (
-            <Pressable
-              key={item.label}
-              style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 16, gap: 14, opacity: 0.55 }}
-              onPress={() => router.push('/(auth)/login')}
-            >
-              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={item.icon as any} size={17} color="#0B6FAD" />
-              </View>
-              <Text style={{ fontFamily: 'Inter_500Medium', fontSize: 15, color: colors.foreground, flex: 1 }}>{item.label}</Text>
-              <Ionicons name="lock-closed-outline" size={15} color={colors.mutedForeground} />
-            </Pressable>
-          ))}
-        </View>
+          {/* Teaser menu items (open sign-in) */}
+          <View style={styles.section}>
+            <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
+              {[
+                { icon: "book-outline", label: "My Courses" },
+                { icon: "stats-chart-outline", label: "My Progress" },
+                { icon: "heart-outline", label: "Favorites & Watch Later" },
+                { icon: "cart-outline", label: "Store" },
+              ].map((item, idx, arr) => (
+                <React.Fragment key={item.label}>
+                  <Pressable
+                    style={({ pressed }) => [styles.menuItem, pressed && { backgroundColor: colors.cloud }]}
+                    onPress={() => router.push("/(auth)/login")}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.label}, sign in required`}
+                  >
+                    <View style={[styles.menuIconBox, { backgroundColor: colors.cloud }]}>
+                      <Ionicons name={item.icon as any} size={16} color={colors.slate} />
+                    </View>
+                    <Text style={[styles.menuLabel, { color: colors.slate }]}>{item.label}</Text>
+                    <Ionicons name="lock-closed-outline" size={15} color={colors.slate} />
+                  </Pressable>
+                  {idx < arr.length - 1 && <View style={[styles.menuDivider, { backgroundColor: colors.line }]} />}
+                </React.Fragment>
+              ))}
+            </View>
+          </View>
+
+          {appearanceSection}
+        </ScrollView>
       </View>
     );
   }
@@ -433,73 +518,79 @@ export default function ProfileScreen() {
     <SwipeIndicator />
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 100 }}
+      contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 100 }}
       showsVerticalScrollIndicator={false}
     >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingRight: 20, marginBottom: 16 }}>
-        <Text style={[styles.pageTitle, { color: colors.foreground, marginBottom: 0 }]}>Profile</Text>
-        <Pressable
-          style={styles.circleHeaderBtn}
-          onPress={() => router.push("/notifications")}
-        >
-          <Ionicons name="notifications-outline" size={20} color={colors.foreground} />
-          {unreadNotifCount > 0 && (
-            <View style={styles.redDotBadge} />
-          )}
-        </Pressable>
-      </View>
+      <ScreenHeader
+        title="Profile"
+        variant="large"
+        back={false}
+        cart
+        right={
+          <HeaderIconButton
+            icon="notifications-outline"
+            onPress={() => router.push("/notifications")}
+            accessibilityLabel="Notifications"
+            badge={unreadNotifCount}
+          />
+        }
+      />
 
       {/* User Banner */}
-      <View style={[styles.profileCard, { backgroundColor: "#0B6FAD" }]}>
+      <View style={[styles.profileCard, { backgroundColor: colors.mint, borderColor: colors.outline }]}>
         <View style={styles.avatarContainer}>
           {getAvatarSource(user?.avatar) ? (
-            <Image source={getAvatarSource(user?.avatar)!} style={styles.avatarImage} />
+            <Image source={getAvatarSource(user?.avatar)!} style={[styles.avatarImage, { borderColor: colors.outline }]} />
           ) : (
-            <View style={styles.avatar}>
-              <Text style={styles.initials}>{initials}</Text>
+            <View style={[styles.avatar, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+              <Text style={[styles.initials, { color: colors.foreground }]}>{initials}</Text>
             </View>
           )}
           <Pressable
-            style={styles.avatarEditPen}
+            style={[styles.avatarEditPen, { backgroundColor: colors.orange, borderColor: colors.outline }]}
             onPress={() => router.push("/profile/edit")}
+            accessibilityRole="button"
+            accessibilityLabel="Change avatar"
+            hitSlop={8}
           >
-            <Ionicons name="pencil" size={12} color="#0B6FAD" />
+            <Ionicons name="pencil" size={12} color={colors.onOrange} />
           </Pressable>
         </View>
-        <Text style={styles.name}>{user?.name ?? "Student"}</Text>
-        <Text style={styles.email}>{user?.email}</Text>
+        <Text style={[styles.name, { color: colors.foreground }]}>{user?.name ?? "Student"}</Text>
+        <Text style={[styles.email, { color: colors.bodySlate }]}>{user?.email}</Text>
         <View style={styles.badges}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{user?.grade ?? "Student"}</Text>
+          <View style={[styles.badge, { backgroundColor: colors.card, borderColor: colors.line }]}>
+            <Text style={[styles.badgeText, { color: colors.foreground }]}>{user?.grade ?? "Student"}</Text>
           </View>
           {user?.school ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{user.school}</Text>
+            <View style={[styles.badge, { backgroundColor: colors.card, borderColor: colors.line }]}>
+              <Text style={[styles.badgeText, { color: colors.foreground }]}>{user.school}</Text>
             </View>
           ) : null}
         </View>
-        <Pressable
-          style={[styles.editProfileGhostBtn, { backgroundColor: colors.card, borderColor: colors.primary }]}
+        <MFButton
+          title="Edit Profile"
+          variant="secondary"
+          icon={<Ionicons name="create-outline" size={16} color={colors.foreground} />}
           onPress={() => router.push("/profile/edit")}
-        >
-          <Text style={[styles.editProfileGhostBtnText, { color: colors.primary }]}>Edit Profile</Text>
-        </Pressable>
+          style={{ marginTop: 12 }}
+        />
       </View>
 
       {/* Stats Strip */}
-      <View style={[styles.statsRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={[styles.statsRow, { backgroundColor: colors.card, borderColor: colors.outline }]}>
         <View style={styles.stat}>
           {certsLoading ? (
-            <ActivityIndicator size="small" color="#0B6FAD" />
+            <ActivityIndicator size="small" color={colors.teal} />
           ) : (
             <Text style={styles.statNum}>{enrolledCount}</Text>
           )}
           <Text style={styles.statLabel}>Enrolled</Text>
         </View>
-        <View style={[styles.statDivider, { backgroundColor: "#D6E9F2" }]} />
+        <View style={[styles.statDivider, { backgroundColor: colors.line }]} />
         <View style={styles.stat}>
           {certsLoading ? (
-            <ActivityIndicator size="small" color="#0B6FAD" />
+            <ActivityIndicator size="small" color={colors.teal} />
           ) : avgProgress === 0 ? (
             <>
               <Text style={styles.statNum}>-</Text>
@@ -512,10 +603,10 @@ export default function ProfileScreen() {
             </>
           )}
         </View>
-        <View style={[styles.statDivider, { backgroundColor: "#D6E9F2" }]} />
+        <View style={[styles.statDivider, { backgroundColor: colors.line }]} />
         <View style={styles.stat}>
           {certsLoading ? (
-            <ActivityIndicator size="small" color="#0B6FAD" />
+            <ActivityIndicator size="small" color={colors.teal} />
           ) : (
             <Text style={styles.statNum}>{completedCourses.length}</Text>
           )}
@@ -525,25 +616,9 @@ export default function ProfileScreen() {
 
       {/* Learning Section */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Learning</Text>
-        <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          {learningMenuItems.map((item, idx) => (
-            <React.Fragment key={item.label}>
-              <Pressable
-                style={({ pressed }) => [styles.menuItem, { opacity: pressed ? 0.75 : 1 }]}
-                onPress={item.onPress}
-              >
-                <View style={[styles.menuIconBox, { backgroundColor: "rgba(11, 111, 173, 0.08)" }]}>
-                  <Ionicons name={item.icon as any} size={16} color="#0B6FAD" />
-                </View>
-                <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>
-                <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} style={{ opacity: 0.45 }} />
-              </Pressable>
-              {idx < learningMenuItems.length - 1 && (
-                <View style={[styles.menuDivider, { backgroundColor: colors.border, opacity: 0.2 }]} />
-              )}
-            </React.Fragment>
-          ))}
+        <Text style={[styles.sectionTitle, { color: colors.slate }]} accessibilityRole="header">Learning</Text>
+        <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+          {learningMenuItems.map((item, idx) => menuRow(item, idx, learningMenuItems.length))}
         </View>
       </View>
 
@@ -551,53 +626,53 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <View style={styles.achievementsHeader}>
           <View style={styles.achievementsTitleRow}>
-            <Ionicons name="ribbon" size={16} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { marginBottom: 0, color: colors.foreground }]}>
+            <Ionicons name="ribbon-outline" size={14} color={colors.slate} />
+            <Text style={[styles.sectionTitle, { marginBottom: 0, color: colors.slate }]} accessibilityRole="header">
               Achievements & Certificates
             </Text>
           </View>
           {unviewedCount > 0 && (
-            <View style={[styles.certCountBadge, { backgroundColor: "#10B981" }]}>
-              <Text style={styles.certCountText}>{unviewedCount}</Text>
+            <View
+              style={[styles.certCountBadge, { backgroundColor: colors.sprout }]}
+              accessibilityLabel={`${unviewedCount} new ${unviewedCount === 1 ? "certificate" : "certificates"}`}
+            >
+              <Text style={[styles.certCountText, { color: colors.sproutInk }]}>{unviewedCount} new</Text>
             </View>
           )}
         </View>
 
         {certsLoading ? (
-          <View style={[styles.certsCard, { backgroundColor: colors.card, borderColor: colors.border, padding: 16 }]}>
+          <View style={[styles.certsCard, { backgroundColor: colors.card, borderColor: colors.outline, padding: 16 }]}>
             <CertificateSkeleton />
             <CertificateSkeleton />
           </View>
         ) : completedCourses.length === 0 ? (
-          <View style={[styles.certsCard, styles.emptyCertsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="medal" size={36} color={colors.mutedForeground} style={{ opacity: 0.3 }} />
+          <View style={[styles.certsCard, styles.emptyCertsCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.butter, borderColor: colors.outline }]}>
+              <Ionicons name="medal-outline" size={26} color={colors.butterInk} />
+            </View>
             <Text style={[styles.emptyCertsText, { color: colors.foreground }]}>
               No certificates yet
             </Text>
-            <Text style={[styles.emptyCertsSub, { color: colors.mutedForeground }]}>
+            <Text style={[styles.emptyCertsSub, { color: colors.slate }]}>
               Complete a course to earn your certificate
             </Text>
-            <Pressable
-              style={[styles.browseCourseBtn, { backgroundColor: "#0B6FAD" }]}
-              onPress={() => router.push("/(tabs)/courses")}
-            >
-              <Text style={styles.browseCourseBtnText}>Browse Courses</Text>
-            </Pressable>
+            <MFButton title="Browse Courses" variant="navy" onPress={() => router.push("/(tabs)/courses")} style={{ marginTop: 6 }} />
           </View>
         ) : (
-          <View style={[styles.certsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.certsCard, { backgroundColor: colors.card, borderColor: colors.outline }]}>
             {completedCourses.map((course, idx) => (
               <React.Fragment key={course.courseId}>
                 <View style={styles.certRow}>
-                  <View style={styles.medalBox}>
-                    <Ionicons name="medal" size={20} color="#F59E0B" />
+                  <View style={[styles.medalBox, { backgroundColor: colors.butter }]}>
+                    <Ionicons name="medal" size={20} color={colors.butterInk} />
                   </View>
 
                   <View style={styles.certInfo}>
                     <Text style={[styles.certCourseTitle, { color: colors.foreground }]} numberOfLines={2}>
                       {course.courseTitle}
                     </Text>
-                    <Text style={[styles.certDate, { color: colors.mutedForeground }]}>
+                    <Text style={[styles.certDate, { color: colors.slate }]}>
                       Completed · {formatDate(course.completedAt)}
                     </Text>
                   </View>
@@ -605,7 +680,9 @@ export default function ProfileScreen() {
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     {/* View Button */}
                     <Pressable
-                      style={[styles.downloadBtn, { backgroundColor: "#10B981" }]}
+                      style={({ pressed }) => [styles.certBtn, { borderColor: colors.outline, backgroundColor: pressed ? colors.cloud : colors.card }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`View certificate for ${course.courseTitle}`}
                       onPress={() => {
                         handleMarkAsViewed(course.courseId);
                         router.push({
@@ -621,12 +698,14 @@ export default function ProfileScreen() {
                         });
                       }}
                     >
-                      <Ionicons name="eye" size={14} color="#FFF" />
+                      <Ionicons name="eye-outline" size={16} color={colors.foreground} />
                     </Pressable>
 
                     {/* Download Button */}
                     <Pressable
-                      style={styles.downloadBtn}
+                      style={({ pressed }) => [styles.certBtn, { borderColor: colors.outline, backgroundColor: pressed ? colors.line : colors.cloud }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Download certificate for ${course.courseTitle}`}
                       onPress={() => {
                         handleMarkAsViewed(course.courseId);
                         router.push({
@@ -643,12 +722,12 @@ export default function ProfileScreen() {
                         });
                       }}
                     >
-                      <Ionicons name="download" size={14} color="#FFF" />
+                      <Ionicons name="download-outline" size={16} color={colors.foreground} />
                     </Pressable>
                   </View>
                 </View>
                 {idx < completedCourses.length - 1 && (
-                  <View style={[styles.menuDivider, { backgroundColor: colors.border, marginLeft: 68, opacity: 0.2 }]} />
+                  <View style={[styles.menuDivider, { backgroundColor: colors.line }]} />
                 )}
               </React.Fragment>
             ))}
@@ -658,24 +737,21 @@ export default function ProfileScreen() {
 
       {/* Wishlist Section */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>My Wishlist</Text>
+        <Text style={[styles.sectionTitle, { color: colors.slate }]} accessibilityRole="header">My Wishlist</Text>
         {wishlistLoading ? (
           <WishlistSkeleton />
         ) : wishlistProducts.length === 0 ? (
-          <View style={[styles.certsCard, styles.emptyCertsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Ionicons name="heart" size={36} color={colors.mutedForeground} style={{ opacity: 0.3 }} />
+          <View style={[styles.certsCard, styles.emptyCertsCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.blush, borderColor: colors.outline }]}>
+              <Ionicons name="heart-outline" size={26} color={colors.blushInk} />
+            </View>
             <Text style={[styles.emptyCertsText, { color: colors.foreground }]}>
               Your wishlist is empty
             </Text>
-            <Text style={[styles.emptyCertsSub, { color: colors.mutedForeground }]}>
-              Explore our store and save products you like
+            <Text style={[styles.emptyCertsSub, { color: colors.slate }]}>
+              Tap the heart on a kit to save it here.
             </Text>
-            <Pressable
-              style={[styles.browseCourseBtn, { backgroundColor: "#0B6FAD" }]}
-              onPress={() => router.push("/(tabs)/store")}
-            >
-              <Text style={styles.browseCourseBtnText}>Visit Store</Text>
-            </Pressable>
+            <MFButton title="Browse kits" variant="navy" onPress={() => router.push("/(tabs)/store")} style={{ marginTop: 6 }} />
           </View>
         ) : (
           <ScrollView
@@ -690,36 +766,20 @@ export default function ProfileScreen() {
         )}
       </View>
 
+      {appearanceSection}
+
       {/* Other Sections */}
       {otherSections.map((section) => (
         <View key={section.title} style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{section.title}</Text>
-          <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {section.items.map((item, idx) => (
-              <React.Fragment key={item.label}>
-                <Pressable
-                  style={({ pressed }) => [styles.menuItem, { opacity: pressed ? 0.75 : 1 }]}
-                  onPress={item.onPress}
-                >
-                  <View style={[styles.menuIconBox, { backgroundColor: item.danger ? "rgba(220, 38, 38, 0.08)" : "rgba(11, 111, 173, 0.08)" }]}>
-                    <Ionicons name={item.icon as any} size={16} color={item.danger ? "#DC2626" : "#0B6FAD"} />
-                  </View>
-                  <Text style={[styles.menuLabel, { color: item.danger ? "#DC2626" : colors.foreground }]}>
-                    {item.label}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} style={{ opacity: 0.45 }} />
-                </Pressable>
-                {idx < section.items.length - 1 && (
-                  <View style={[styles.menuDivider, { backgroundColor: colors.border, opacity: 0.2 }]} />
-                )}
-              </React.Fragment>
-            ))}
+          <Text style={[styles.sectionTitle, { color: colors.slate }]} accessibilityRole="header">{section.title}</Text>
+          <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+            {section.items.map((item, idx) => menuRow(item, idx, section.items.length))}
           </View>
         </View>
       ))}
 
-      <Text style={[styles.version, { color: colors.mutedForeground }]}>
-        MAKERSFLOW v1.0.0 · Member since {user?.joinedDate}
+      <Text style={[styles.version, { color: colors.slate }]}>
+        {appVersion ? `MakersFlow v${appVersion} · ` : ""}Member since {user?.joinedDate}
       </Text>
 
       {/* Account Deletion Modal */}
@@ -730,25 +790,31 @@ export default function ProfileScreen() {
         onRequestClose={() => !isDeleting && setDeleteModalVisible(false)}
       >
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.outline }]}>
             {deleteStep === "password" ? (
               <>
                 <View style={styles.modalHeader}>
-                  <Text style={[styles.modalTitle, { color: colors.foreground }]}>Confirm account deletion</Text>
-                  <Pressable onPress={() => setDeleteModalVisible(false)} disabled={isDeleting}>
-                    <Ionicons name="close" size={24} color={colors.mutedForeground} />
+                  <Text style={[styles.modalTitle, { color: colors.foreground }]} accessibilityRole="header">Confirm account deletion</Text>
+                  <Pressable
+                    onPress={() => setDeleteModalVisible(false)}
+                    disabled={isDeleting}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close" size={24} color={colors.slate} />
                   </Pressable>
                 </View>
-                <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
+                <Text style={[styles.modalSubtitle, { color: colors.slate }]}>
                   This permanently deletes your account and learning progress. Type DELETE to continue.
                 </Text>
-                
+
                 <View style={[
                   styles.modalInput,
                   {
                     flexDirection: "row",
                     alignItems: "center",
-                    borderColor: colors.border,
+                    borderColor: deleteError ? colors.peachInk : colors.line,
                     backgroundColor: colors.card,
                     paddingHorizontal: 16,
                     paddingVertical: 0,
@@ -758,7 +824,7 @@ export default function ProfileScreen() {
                   <TextInput
                     style={[{ color: colors.foreground, flex: 1, fontSize: 16, fontFamily: "Inter_400Regular" }]}
                     placeholder="Type DELETE"
-                    placeholderTextColor={colors.mutedForeground}
+                    placeholderTextColor={colors.slate}
                     autoCorrect={false}
                     accessibilityLabel="Type DELETE to confirm account deletion"
                     value={deletePassword}
@@ -767,45 +833,48 @@ export default function ProfileScreen() {
                     editable={!isDeleting}
                   />
                 </View>
-                
-                {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
-                
-                <Pressable
-                  style={[styles.modalBtn, { backgroundColor: "#0B6FAD", opacity: isDeleting ? 0.7 : 1 }]}
-                  onPress={handleVerifyPassword}
-                  disabled={isDeleting}
-                >
-                  {isDeleting ? <ActivityIndicator color="#FFF" /> : <Text style={styles.modalBtnText}>Continue</Text>}
-                </Pressable>
+
+                {deleteError ? <Text style={[styles.errorText, { color: colors.peachInk }]} accessibilityRole="alert">{deleteError}</Text> : null}
+
+                <MFButton title="Continue" variant="navy" fullWidth onPress={handleVerifyPassword} loading={isDeleting} />
               </>
             ) : (
               <>
                 <View style={styles.modalHeader}>
-                  <Text style={[styles.modalTitle, { color: "#DC2626" }]}>Permanently Delete Account?</Text>
-                  <Pressable onPress={() => setDeleteModalVisible(false)} disabled={isDeleting}>
-                    <Ionicons name="close" size={24} color={colors.mutedForeground} />
+                  <Text style={[styles.modalTitle, { color: removeColor, flex: 1 }]} accessibilityRole="header">Permanently Delete Account?</Text>
+                  <Pressable
+                    onPress={() => setDeleteModalVisible(false)}
+                    disabled={isDeleting}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close" size={24} color={colors.slate} />
                   </Pressable>
                 </View>
                 <Text style={[styles.modalSubtitle, { color: colors.foreground }]}>
-                  This action is <Text style={{ fontWeight: "700" }}>irreversible</Text>. All your data, including progress, courses, and settings will be permanently removed from our servers.
+                  This action is <Text style={{ fontFamily: "Inter_600SemiBold" }}>irreversible</Text>. All your data, including progress, courses, and settings will be permanently removed from our servers.
                 </Text>
-                
-                {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
-                
+
+                {deleteError ? <Text style={[styles.errorText, { color: colors.peachInk }]} accessibilityRole="alert">{deleteError}</Text> : null}
+
                 <View style={styles.modalBtnRow}>
-                  <Pressable
-                    style={[styles.modalBtnHalf, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}
+                  <MFButton
+                    title="Cancel"
+                    variant="secondary"
                     onPress={() => setDeleteModalVisible(false)}
                     disabled={isDeleting}
-                  >
-                    <Text style={[styles.modalBtnHalfText, { color: colors.foreground }]}>Cancel</Text>
-                  </Pressable>
+                    style={{ flex: 1 }}
+                  />
                   <Pressable
-                    style={[styles.modalBtnHalf, { backgroundColor: "#DC2626", opacity: isDeleting ? 0.7 : 1 }]}
+                    style={[styles.modalBtnHalf, { backgroundColor: colors.destructive, borderColor: colors.outline, opacity: isDeleting ? 0.7 : 1 }]}
                     onPress={handleConfirmDelete}
                     disabled={isDeleting}
+                    accessibilityRole="button"
+                    accessibilityLabel="Yes, delete my account"
+                    accessibilityState={{ disabled: isDeleting, busy: isDeleting }}
                   >
-                    {isDeleting ? <ActivityIndicator color="#FFF" /> : <Text style={[styles.modalBtnHalfText, { color: "#FFF" }]}>Yes, Delete</Text>}
+                    {isDeleting ? <ActivityIndicator color={colors.destructiveForeground} /> : <Text style={[styles.modalBtnHalfText, { color: colors.destructiveForeground }]}>Yes, Delete</Text>}
                   </Pressable>
                 </View>
               </>
@@ -818,83 +887,79 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: { flex: 1 },
-  pageTitle: { fontSize: 26, fontFamily: "Fredoka_700Bold", paddingHorizontal: 20, marginBottom: 16 },
   profileCard: {
     marginHorizontal: 20,
-    borderRadius: 20,
+    borderRadius: 22,
+    borderWidth: 2,
     padding: 20,
     alignItems: "center",
     marginBottom: 16,
+    gap: 2,
   },
   avatarContainer: {
     position: "relative",
-    marginBottom: 8,
+    marginBottom: 10,
   },
   avatarEditPen: {
     position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    bottom: -2,
+    right: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
   },
   avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 8,
   },
-  avatarImage: { width: 72, height: 72, borderRadius: 36 },
-  initials: { fontSize: 28, fontFamily: "Fredoka_700Bold", color: "#FFF" },
-  name: { fontSize: 20, fontFamily: "Fredoka_700Bold", color: "#FFF", marginBottom: 2 },
-  email: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)", marginBottom: 8 },
-  badges: { flexDirection: "row", gap: 8 },
+  avatarImage: { width: 76, height: 76, borderRadius: 38, borderWidth: 2 },
+  initials: { fontSize: 28, fontFamily: "Fredoka_700Bold" },
+  name: { fontSize: 22, fontFamily: "Fredoka_700Bold", marginBottom: 2 },
+  email: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 8 },
+  badges: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
   badge: {
     paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    borderRadius: 999,
+    borderWidth: 1.5,
   },
-  badgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#FFF" },
+  badgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   statsRow: {
     marginHorizontal: 20,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 18,
+    borderWidth: 2,
     flexDirection: "row",
     paddingVertical: 16,
     marginBottom: 24,
   },
   stat: { flex: 1, alignItems: "center" },
-  statNum: { fontSize: 20, fontFamily: "Fredoka_700Bold", color: "#0B6FAD" },
-  statLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#6B7280", marginTop: 2 },
-  statDivider: { width: 1 },
+  statNum: { fontSize: 22, fontFamily: "Fredoka_700Bold" },
+  statLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", marginTop: 2 },
+  statDivider: { width: 1.5 },
   section: { paddingHorizontal: 20, marginBottom: 20 },
   sectionTitle: {
     fontSize: 12,
-    fontFamily: "Fredoka_700Bold",
-    color: "#0F2A3D",
+    fontFamily: "Inter_600SemiBold",
     textTransform: "uppercase",
     letterSpacing: 1,
     marginBottom: 8,
   },
-  menuCard: { borderRadius: 20, borderWidth: 1, overflow: "hidden", paddingVertical: 6 },
+  menuCard: { borderRadius: 18, borderWidth: 2, overflow: "hidden" },
   menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     gap: 14,
   },
   menuIconBox: {
@@ -905,8 +970,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   menuLabel: { flex: 1, fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  menuDivider: { height: 0.5, marginLeft: 68, opacity: 0.4 },
+  menuDivider: { height: 1, marginLeft: 66 },
   version: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", paddingBottom: 8 },
+  segment: { flexDirection: "row", borderRadius: 999, borderWidth: 1.5, padding: 4, gap: 4 },
+  segmentBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  segmentText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  segmentNote: { fontSize: 12, fontFamily: "Inter_400Regular", paddingHorizontal: 4 },
 
   achievementsHeader: {
     flexDirection: "row",
@@ -920,33 +997,38 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   certCountBadge: {
-    minWidth: 22,
     height: 22,
     borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
   },
   certCountText: {
     fontSize: 12,
-    fontFamily: "Fredoka_700Bold",
-    color: "#FFF",
+    fontFamily: "Inter_600SemiBold",
   },
   certsCard: {
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 18,
+    borderWidth: 2,
     overflow: "hidden",
-    paddingVertical: 6,
   },
   emptyCertsCard: {
-    padding: 28,
+    padding: 24,
     alignItems: "center",
-    gap: 8,
+    gap: 6,
+  },
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
   },
   emptyCertsText: {
-    fontSize: 16,
+    fontSize: 17,
     fontFamily: "Fredoka_700Bold",
-    marginTop: 4,
   },
   emptyCertsSub: {
     fontSize: 13,
@@ -954,69 +1036,53 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 18,
   },
-  browseCourseBtn: {
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20, // pill
-  },
-  browseCourseBtnText: {
-    fontSize: 14,
-    fontFamily: "Fredoka_600SemiBold",
-    color: "#FFF",
-  },
   certRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
   },
   medalBox: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FEF3C7",
     alignItems: "center",
     justifyContent: "center",
   },
   certInfo: { flex: 1, gap: 3 },
   certCourseTitle: { fontSize: 15, fontFamily: "Fredoka_600SemiBold", lineHeight: 19 },
-  certDate: { fontSize: 11, fontFamily: "Inter_400Regular", opacity: 0.5 },
-  downloadBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#0B6FAD",
+  certDate: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  certBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(15,23,42,0.6)",
     justifyContent: "center",
     padding: 20,
   },
   modalContent: {
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 24,
+    borderWidth: 2,
     padding: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 12,
     marginBottom: 12,
   },
   modalTitle: { fontSize: 20, fontFamily: "Fredoka_700Bold" },
   modalSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 22, marginBottom: 20 },
   modalInput: {
-    borderWidth: 1,
+    borderWidth: 2,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -1024,51 +1090,15 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     marginBottom: 16,
   },
-  errorText: { color: "#DC2626", fontSize: 14, fontFamily: "Inter_400Regular", marginBottom: 16 },
-  modalBtn: {
-    paddingVertical: 16,
-    borderRadius: 24, // pill
-    alignItems: "center",
-  },
-  modalBtnText: { color: "#FFF", fontSize: 16, fontFamily: "Fredoka_600SemiBold" },
+  errorText: { fontSize: 14, fontFamily: "Inter_500Medium", marginBottom: 16 },
   modalBtnRow: { flexDirection: "row", gap: 12 },
   modalBtnHalf: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 20, // pill
+    minHeight: 48,
+    borderRadius: 999,
+    borderWidth: 2,
     alignItems: "center",
+    justifyContent: "center",
   },
   modalBtnHalfText: { fontSize: 16, fontFamily: "Fredoka_600SemiBold" },
-  editProfileGhostBtn: {
-    marginTop: 12,
-    borderWidth: 1.5,
-    borderColor: "#0B6FAD",
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 24,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  editProfileGhostBtnText: {
-    color: "#0B6FAD",
-    fontSize: 14,
-    fontFamily: "Fredoka_600SemiBold",
-  },
-  circleHeaderBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "rgba(15, 42, 61, 0.08)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  redDotBadge: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#EF4444",
-  },
 });
