@@ -656,7 +656,6 @@ export default function CourseDetailScreen() {
           <View style={styles.titleRow}>
             <Text style={[styles.title, { color: colors.foreground, flex: 1 }]}>{course.title}</Text>
           </View>
-          <Text style={[styles.instructor, { color: colors.mutedForeground }]}>By {course.instructor}</Text>
 
           {/* Stats strip */}
           <View style={styles.statsStrip}>
