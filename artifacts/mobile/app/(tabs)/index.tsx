@@ -23,7 +23,8 @@ import { SPACING } from "@/constants/spacing";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const CARD_WIDTH = (SCREEN_WIDTH - 48) / 2;
-const SNAP_INTERVAL = CARD_WIDTH + 16;
+// Card width + the CourseCard's right margin (8px since the sticker redesign)
+const SNAP_INTERVAL = CARD_WIDTH + 8;
 import { CourseCard } from "@/components/CourseCard";
 import { SectionHeader } from "@/components/SectionHeader";
 import { WatchlistCard } from "@/components/WatchlistCard";
