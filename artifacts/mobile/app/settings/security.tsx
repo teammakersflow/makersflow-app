@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Platform,
   Pressable,
@@ -13,12 +13,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
+import { ScreenHeader } from "@/components/ScreenHeader";
 
 export default function SecurityScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user, resetPassword } = useAuth() as any;
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const [sending, setSending] = useState(false);
 
@@ -41,7 +41,7 @@ export default function SecurityScreen() {
               const result = await resetPassword(user.email!);
               if (result.success) {
                 Alert.alert(
-                  "✅ Email Sent",
+                  "Email Sent",
                   `Password reset link sent to ${user.email}. Check your inbox (and spam folder).`
                 );
               } else {
@@ -60,33 +60,44 @@ export default function SecurityScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Security</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <ScreenHeader title="Security" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
+        contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Change Password */}
         <Pressable
-          style={[styles.changePasswordBtn, { backgroundColor: colors.card, borderColor: colors.border, opacity: sending ? 0.6 : 1 }]}
+          style={({ pressed }) => [
+            styles.changePasswordBtn,
+            { backgroundColor: pressed ? colors.cloud : colors.card, borderColor: colors.outline, opacity: sending ? 0.6 : 1 },
+          ]}
           onPress={handleChangePassword}
           disabled={sending}
+          accessibilityRole="button"
+          accessibilityLabel="Change password. Sends a reset link to your email"
+          accessibilityState={{ disabled: sending, busy: sending }}
         >
-          <Ionicons name="lock-closed" size={18} color="#0B6FAD" />
-          <Text style={[styles.changePasswordText, { color: colors.foreground }]}>Change Password</Text>
-          <Ionicons name="chevron-forward" size={18} color="#0B6FAD" />
+          <View style={[styles.iconBox, { backgroundColor: colors.mint }]}>
+            {sending ? (
+              <ActivityIndicator size="small" color={colors.mintInk} />
+            ) : (
+              <Ionicons name="key-outline" size={18} color={colors.mintInk} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.changePasswordText, { color: colors.foreground }]}>Change Password</Text>
+            <Text style={[styles.changePasswordSub, { color: colors.slate }]}>
+              {sending ? "Sending reset link…" : user?.email ? `Reset link goes to ${user.email}` : "We'll email you a reset link"}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.slate} />
         </Pressable>
 
         {/* Info box */}
-        <View style={[styles.infoBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-          <Ionicons name="information-circle" size={16} color={colors.mutedForeground} />
-          <Text style={[styles.infoText, { color: colors.mutedForeground }]}>
+        <View style={[styles.infoBox, { backgroundColor: colors.ice, borderColor: colors.line }]}>
+          <Ionicons name="information-circle-outline" size={18} color={colors.iceInk} />
+          <Text style={[styles.infoText, { color: colors.iceInk }]}>
             To change your password, we'll email you a secure reset link. The link expires after a short time for your security.
           </Text>
         </View>
@@ -97,19 +108,16 @@ export default function SecurityScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 20, paddingBottom: 12, borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
   changePasswordBtn: {
     flexDirection: "row", alignItems: "center", gap: 14,
-    padding: 16, borderRadius: 16, borderWidth: 1.5,
+    padding: 16, borderRadius: 18, borderWidth: 2,
   },
-  changePasswordText: { flex: 1, fontSize: 15, fontFamily: "Fredoka_600SemiBold" },
+  iconBox: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  changePasswordText: { fontSize: 16, fontFamily: "Fredoka_600SemiBold" },
+  changePasswordSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
   infoBox: {
     flexDirection: "row", gap: 10, padding: 14,
-    borderRadius: 12, borderWidth: 1,
+    borderRadius: 14, borderWidth: 1.5,
   },
-  infoText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  infoText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
 });

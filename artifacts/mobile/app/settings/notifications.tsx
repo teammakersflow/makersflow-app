@@ -1,13 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, Alert } from "react-native";
+import { Platform, ScrollView, StyleSheet, Switch, Text, View, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Application from "expo-application";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 import { registerForPushNotifications } from "@/lib/pushNotifications";
+import { ScreenHeader } from "@/components/ScreenHeader";
 
 // Lazy-load: importing expo-notifications at the top crashes Expo Go (SDK 53+)
 function getNotifications(): typeof import("expo-notifications") | null {
@@ -40,7 +40,6 @@ export default function NotificationsScreen() {
     Object.fromEntries(NOTIF_SETTINGS.map((s) => [s.key, true]))
   );
   const [loading, setLoading] = useState(true);
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   useEffect(() => {
     loadPreferences();
@@ -151,54 +150,64 @@ export default function NotificationsScreen() {
     savePreferences(newPrefs);
   }
 
+  const switchProps = {
+    trackColor: { true: colors.isDark ? colors.turquoise : colors.teal, false: colors.line },
+    thumbColor: "#FFFFFF",
+    ios_backgroundColor: colors.line,
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Notifications</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <ScreenHeader title="Notifications" />
 
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: "#D6E9F2", marginBottom: 16 }]}>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outline, marginBottom: 20 }]}>
           <View style={styles.row}>
+            <View style={[styles.iconBox, { backgroundColor: pushEnabled ? colors.mint : colors.cloud }]}>
+              <Ionicons
+                name={pushEnabled ? "notifications" : "notifications-off-outline"}
+                size={18}
+                color={pushEnabled ? colors.mintInk : colors.slate}
+              />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.rowLabel, { color: colors.foreground }]}>Push Notifications</Text>
-              <Text style={[styles.rowSub, { color: colors.mutedForeground }]}>Enable system push notifications</Text>
+              <Text style={[styles.rowSub, { color: colors.slate }]}>
+                {pushEnabled ? "On for this phone" : "Off. Turn on to get alerts on this phone"}
+              </Text>
             </View>
             <Switch
               value={pushEnabled}
               onValueChange={togglePushNotifications}
-              trackColor={{ true: "#0B6FAD", false: "#D6E9F2" }}
-              thumbColor="#FFF"
+              {...switchProps}
               disabled={loading}
+              accessibilityLabel="Push notifications"
             />
           </View>
         </View>
 
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: "#D6E9F2" }]}>
+        <Text style={[styles.sectionTitle, { color: colors.slate }]} accessibilityRole="header">Topics</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outline }]}>
           {NOTIF_SETTINGS.map((item, idx) => (
             <React.Fragment key={item.key}>
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowLabel, { color: colors.foreground }]}>{item.label}</Text>
-                  <Text style={[styles.rowSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
+                  <Text style={[styles.rowSub, { color: colors.slate }]}>{item.sub}</Text>
                 </View>
                 <Switch
                   value={prefs[item.key]}
                   onValueChange={() => toggle(item.key)}
-                  trackColor={{ true: "#0B6FAD", false: "#D6E9F2" }}
-                  thumbColor="#FFF"
+                  {...switchProps}
                   disabled={loading}
+                  accessibilityLabel={item.label}
                 />
               </View>
               {idx < NOTIF_SETTINGS.length - 1 && (
-                <View style={[styles.divider, { backgroundColor: "#D6E9F2" }]} />
+                <View style={[styles.divider, { backgroundColor: colors.line }]} />
               )}
             </React.Fragment>
           ))}
@@ -210,18 +219,11 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
-  card: { borderRadius: 16, borderWidth: 1.5, overflow: "hidden" },
+  card: { borderRadius: 18, borderWidth: 2, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
-  rowLabel: { fontSize: 15, fontFamily: "Fredoka_600SemiBold" },
+  iconBox: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  rowLabel: { fontSize: 16, fontFamily: "Fredoka_600SemiBold" },
   rowSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
+  sectionTitle: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 },
   divider: { height: 1, marginLeft: 16 },
 });
