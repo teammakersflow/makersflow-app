@@ -1,6 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Feather, Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
@@ -11,7 +10,6 @@ import {
   StyleSheet,
   Text,
   View,
-  ActivityIndicator,
   Dimensions,
   FlatList,
   ImageBackground,
@@ -19,7 +17,6 @@ import {
   Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SPACING } from "@/constants/spacing";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const CARD_WIDTH = (SCREEN_WIDTH - 48) / 2;
@@ -30,6 +27,8 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { WatchlistCard } from "@/components/WatchlistCard";
 import { ProductCard } from "@/components/ProductCard";
 import { HomeSkeleton } from "@/components/SkeletonLoader";
+import { HeaderCartButton, HeaderIconButton, useHeaderTopPad } from "@/components/ScreenHeader";
+import { MFButton, Overline, StatTile, Sticker, type Tint } from "@/components/mf";
 import { useAuth } from "@/context/AuthContext";
 import { Product } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
@@ -41,11 +40,28 @@ import { getProgressVersion } from "@/lib/courseCompletion";
 import { LoadErrorNotice } from "@/components/LoadErrorNotice";
 import { classifyApiError, loadErrorMessage, type ApiErrorKind } from "@/lib/apiErrorKind";
 
-const CATEGORY_DETAILS = [
-  { name: "Robotics", icon: "construct", desc: "Build & program smart autonomous robots", btnText: "Start Now", btnColor: "#0B6FAD", textColor: "#FFF" },
-  { name: "IoT", icon: "wifi", desc: "Connect devices to the cloud effortlessly", btnText: "Explore", btnColor: "#17E5D3", textColor: "#063B4F" },
-  { name: "Coding", icon: "code-slash", desc: "Learn logic, syntax, and app development", btnText: "Start Coding", btnColor: "#0B6FAD", textColor: "#FFF" },
-  { name: "Embedded Systems", icon: "settings", desc: "Interface microcontrollers with sensors", btnText: "Create Now", btnColor: "#17E5D3", textColor: "#063B4F" },
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+/** Tinted icon circle used across the Home cards. */
+function TintIcon({ icon, tint, size = 48 }: { icon: IconName; tint: Tint; size?: number }) {
+  const c = useColors();
+  return (
+    <View
+      style={[
+        styles.tintIcon,
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: c[tint], borderColor: c.outline },
+      ]}
+    >
+      <Ionicons name={icon} size={Math.round(size * 0.46)} color={c[`${tint}Ink` as const]} />
+    </View>
+  );
+}
+
+const CATEGORY_DETAILS: { name: string; icon: IconName; desc: string; tint: Tint }[] = [
+  { name: "Robotics", icon: "construct-outline", desc: "Build and program smart robots", tint: "peach" },
+  { name: "IoT", icon: "wifi-outline", desc: "Connect devices to the cloud", tint: "mint" },
+  { name: "Coding", icon: "code-slash-outline", desc: "Logic, syntax and app building", tint: "ice" },
+  { name: "Embedded Systems", icon: "hardware-chip-outline", desc: "Microcontrollers and sensors", tint: "butter" },
 ];
 
 function CategoryGrid({ onCategoryPress }: { onCategoryPress: (category: string) => void }) {
@@ -53,7 +69,7 @@ function CategoryGrid({ onCategoryPress }: { onCategoryPress: (category: string)
   return (
     <View style={styles.section}>
       <SectionHeader
-        title="Browse by Category"
+        title="Browse by category"
         onSeeAll={() => onCategoryPress("all")}
       />
       <ScrollView
@@ -62,80 +78,79 @@ function CategoryGrid({ onCategoryPress }: { onCategoryPress: (category: string)
         contentContainerStyle={styles.categoryCardsScroll}
       >
         {CATEGORY_DETAILS.map((cat) => (
-          <Pressable
+          <Sticker
             key={cat.name}
-            style={[styles.catActionCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => onCategoryPress(cat.name)}
+            accessibilityLabel={`Explore ${cat.name}`}
+            style={styles.catCardOuter}
+            contentStyle={styles.catCard}
           >
-            <View style={[styles.catIconCircle, { backgroundColor: colors.accent }]}>
-              <Ionicons name={cat.icon as any} size={28} color={colors.accentForeground} />
+            <TintIcon icon={cat.icon} tint={cat.tint} size={52} />
+            <Text style={[styles.catCardName, { color: colors.foreground }]} numberOfLines={1}>
+              {cat.name}
+            </Text>
+            <Text style={[styles.catCardDesc, { color: colors.slate }]} numberOfLines={2}>
+              {cat.desc}
+            </Text>
+            <View style={styles.catCardLink}>
+              <Text style={[styles.catCardLinkText, { color: colors.teal }]}>Explore</Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.teal} />
             </View>
-            <Text style={[styles.catCardName, { color: colors.foreground }]}>{cat.name}</Text>
-            <Text style={[styles.catCardDesc, { color: colors.mutedForeground }]} numberOfLines={2}>{cat.desc}</Text>
-            <View style={[styles.catCardBtn, { backgroundColor: cat.btnColor }]}>
-              <Text style={[styles.catCardBtnText, { color: cat.textColor }]}>{cat.btnText}</Text>
-            </View>
-          </Pressable>
+          </Sticker>
         ))}
       </ScrollView>
     </View>
   );
 }
 
+/** Quick links, as on the website Dashboard. */
 function FeatureActionCards() {
   const colors = useColors();
-  const actions = [
+  const actions: { title: string; sub: string; icon: IconName; tint: Tint; target: string }[] = [
     {
-      title: "Start a New Project",
-      sub: "Create hands-on electronics kits",
-      icon: "rocket",
-      iconBg: "#0B6FAD",
-      iconColor: "#FFF",
-      btnBg: "#0B6FAD",
-      btnIconColor: "#FFF",
+      title: "My courses",
+      sub: "Pick up where you left off",
+      icon: "book-outline",
+      tint: "mint",
+      target: "/(tabs)/courses",
+    },
+    {
+      title: "Browse kits",
+      sub: "Hands-on kits for your projects",
+      icon: "bag-handle-outline",
+      tint: "peach",
       target: "/(tabs)/store",
     },
     {
-      title: "My Progress",
-      sub: "Track your learning progress",
-      icon: "trophy",
-      iconBg: "#17E5D3",
-      iconColor: "#063B4F",
-      btnBg: "#17E5D3",
-      btnIconColor: "#063B4F",
+      title: "My progress",
+      sub: "Streaks, lessons and certificates",
+      icon: "trophy-outline",
+      tint: "butter",
       target: "/(tabs)/progress",
-    },
-    {
-      title: "Continue Learning",
-      sub: "Pick up your course where you left off",
-      icon: "book",
-      iconBg: "#0B6FAD",
-      iconColor: "#FFF",
-      btnBg: "#0B6FAD",
-      btnIconColor: "#FFF",
-      target: "/(tabs)/courses",
     },
   ];
 
   return (
     <View style={styles.featureCardsSection}>
-      {actions.map((act, idx) => (
-        <Pressable
-          key={idx}
-          style={[styles.featureActionCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      {actions.map((act) => (
+        <Sticker
+          key={act.title}
           onPress={() => router.push(act.target as any)}
+          accessibilityLabel={act.title}
+          contentStyle={styles.featureActionCard}
+          radius={18}
         >
-          <View style={[styles.featureCardIconWrapper, { backgroundColor: act.iconBg }]}>
-            <Ionicons name={act.icon as any} size={22} color={act.iconColor} />
-          </View>
+          <TintIcon icon={act.icon} tint={act.tint} size={44} />
           <View style={styles.featureCardContent}>
             <Text style={[styles.featureCardTitle, { color: colors.foreground }]}>{act.title}</Text>
-            <Text style={[styles.featureCardSub, { color: colors.mutedForeground }]} numberOfLines={1}>{act.sub}</Text>
+            <Text style={[styles.featureCardSub, { color: colors.slate }]} numberOfLines={1}>
+              {act.sub}
+            </Text>
           </View>
-          <View style={[styles.featureCardArrowBtn, { backgroundColor: act.btnBg }]}>
-            <Ionicons name="chevron-forward" size={14} color={act.btnIconColor} />
+          <View style={[styles.featureCardArrowBtn, { borderColor: colors.outline }]}>
+            <Ionicons name="chevron-forward" size={16} color={colors.foreground} />
           </View>
-        </Pressable>
+        </Sticker>
       ))}
     </View>
   );
@@ -151,17 +166,17 @@ function HeroResumeCard({ item }: { item: any }) {
   const roundedPct = Math.min(100, Math.max(0, Math.round(pct)));
 
   return (
-    <View style={[styles.heroResumeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <Sticker style={styles.heroResumeOuter} contentStyle={styles.heroResumeCard}>
       <View style={styles.heroResumeHeaderRow}>
-        <View style={[styles.heroResumeBadge, { backgroundColor: colors.accent }]}>
-          <Ionicons name="play-circle" size={14} color={colors.accentForeground} />
-          <Text style={[styles.heroResumeBadgeText, { color: colors.accentForeground }]}>CONTINUE LEARNING</Text>
+        <View style={[styles.heroResumeBadge, { backgroundColor: colors.mint }]}>
+          <Ionicons name="play-circle" size={14} color={colors.mintInk} />
+          <Text style={[styles.heroResumeBadgeText, { color: colors.mintInk }]}>Continue learning</Text>
         </View>
-        <Text style={[styles.heroResumePctText, { color: colors.mutedForeground }]}>{roundedPct}% completed</Text>
+        <Text style={[styles.heroResumePctText, { color: colors.slate }]}>{roundedPct}% done</Text>
       </View>
 
       <View style={styles.heroResumeBodyRow}>
-        <View style={styles.heroResumeImageContainer}>
+        <View style={[styles.heroResumeImageContainer, { borderColor: colors.outline }]}>
           <Image
             source={
               item.courseThumbnail
@@ -172,30 +187,30 @@ function HeroResumeCard({ item }: { item: any }) {
             }
             style={styles.heroResumeImage}
           />
-          <View style={styles.heroResumePlayCircle}>
-            <Ionicons name="play" size={14} color={colors.primaryForeground} />
-          </View>
         </View>
 
         <View style={styles.heroResumeTextContent}>
           <Text style={[styles.heroResumeCourseTitle, { color: colors.foreground }]} numberOfLines={1}>
             {item.courseTitle}
           </Text>
-          <Text style={[styles.heroResumeLessonTitle, { color: colors.primary }]} numberOfLines={1}>
+          <Text style={[styles.heroResumeLessonTitle, { color: colors.slate }]} numberOfLines={1}>
             Lesson: {item.moduleTitle}
           </Text>
-          
-          <View style={[styles.heroResumeProgressTrack, { backgroundColor: colors.muted }]}>
-            <View style={[styles.heroResumeProgressFill, { width: `${roundedPct}%` as any, backgroundColor: colors.primary }]} />
+
+          <View
+            style={[styles.heroResumeProgressTrack, { backgroundColor: colors.cloud }]}
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: 100, now: roundedPct }}
+          >
+            <View style={[styles.heroResumeProgressFill, { width: `${roundedPct}%` as any, backgroundColor: colors.teal }]} />
           </View>
         </View>
       </View>
 
-      <Pressable
-        style={({ pressed }) => [
-          styles.heroResumeActionBtn,
-          { backgroundColor: colors.primary, opacity: pressed ? 0.9 : 1 }
-        ]}
+      <MFButton
+        title="Resume lesson"
+        fullWidth
+        icon={<Ionicons name="play" size={16} color={colors.onOrange} />}
         onPress={async () => {
           await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           router.push({
@@ -203,11 +218,8 @@ function HeroResumeCard({ item }: { item: any }) {
             params: { courseId: item.courseId, moduleId: item.moduleId, lessonId: item.lessonId ?? item.moduleId },
           });
         }}
-      >
-        <Ionicons name="play" size={16} color={colors.primaryForeground} />
-        <Text style={[styles.heroResumeActionBtnText, { color: colors.primaryForeground }]}>Resume Lesson</Text>
-      </Pressable>
-    </View>
+      />
+    </Sticker>
   );
 }
 
@@ -219,29 +231,17 @@ interface GuestWelcomeCardProps {
 
 function GuestWelcomeCard({ colors, onSignIn, onBrowseCourses }: GuestWelcomeCardProps) {
   return (
-    <View style={[styles.guestCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={[styles.guestIconContainer, { backgroundColor: colors.accent }]}>
-        <Ionicons name="sparkles" size={32} color={colors.accentForeground} />
-      </View>
+    <Sticker style={styles.guestOuter} contentStyle={styles.guestCard}>
+      <TintIcon icon="sparkles" tint="mint" size={64} />
       <Text style={[styles.guestTitle, { color: colors.foreground }]}>Welcome to MakersFlow</Text>
-      <Text style={[styles.guestSubtitleText, { color: colors.mutedForeground }]}>
-        Sign in to track your progress, earn certificates, and continue where you left off.
+      <Text style={[styles.guestSubtitleText, { color: colors.slate }]}>
+        Log in to track your progress, earn certificates, and continue where you left off.
       </Text>
       <View style={styles.guestActions}>
-        <Pressable
-          style={[styles.guestPrimaryBtn, { backgroundColor: "#0B6FAD" }]}
-          onPress={onSignIn}
-        >
-          <Text style={styles.guestPrimaryBtnText}>Sign In</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.guestSecondaryBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-          onPress={onBrowseCourses}
-        >
-          <Text style={[styles.guestSecondaryBtnText, { color: colors.foreground }]}>Browse Courses</Text>
-        </Pressable>
+        <MFButton title="Log in" onPress={onSignIn} fullWidth />
+        <MFButton title="Browse courses" variant="secondary" onPress={onBrowseCourses} fullWidth />
       </View>
-    </View>
+    </Sticker>
   );
 }
 
@@ -480,7 +480,7 @@ export default function HomeScreen() {
         )
       : 0;
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const topPad = useHeaderTopPad();
 
   if (isLoading) {
     return <HomeSkeleton />;
@@ -494,38 +494,25 @@ export default function HomeScreen() {
     return "Good night";
   };
 
-  const getGreetingColor = () => {
-    const hour = new Date().getHours();
-    if (hour >= 21 || hour < 5) return "#FF6B00"; // night
-    return "#0B6FAD"; // morning/afternoon/evening
-  };
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]} {...panHandlers}>
       <SwipeIndicator />
       {/* Fixed Header */}
-      <View style={[styles.fixedHeader, { backgroundColor: colors.background, paddingTop: topPad + 16, borderBottomColor: colors.border }]}>
+      <View style={[styles.fixedHeader, { backgroundColor: colors.background, paddingTop: topPad + 12, borderBottomColor: colors.line }]}>
         <View style={styles.header}>
-          <View>
-            <Text style={[styles.greeting, { color: getGreetingColor() }]}>{getGreeting()}</Text>
-            <Text style={[styles.userName, { color: colors.foreground }]}>{user?.name ?? "Student"}</Text>
-            <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 2 }}>
-              {currentTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}
+          <View style={styles.headerText}>
+            <Overline>{getGreeting()}</Overline>
+            <Text style={[styles.userName, { color: colors.foreground }]} numberOfLines={1} accessibilityRole="header">
+              {user?.name ?? "Maker"}
             </Text>
           </View>
           <View style={styles.headerButtons}>
-            <Pressable
-              style={styles.circleHeaderBtn}
+            <HeaderIconButton
+              icon="newspaper-outline"
               onPress={() => router.push("/(tabs)/news")}
-            >
-              <Ionicons name="document-text-outline" size={20} color={colors.foreground} />
-            </Pressable>
-            <Pressable
-              style={styles.circleHeaderBtn}
-              onPress={() => router.push("/(tabs)/store")}
-            >
-              <Ionicons name="cart-outline" size={20} color={colors.foreground} />
-            </Pressable>
+              accessibilityLabel="News and updates"
+            />
+            <HeaderCartButton />
           </View>
         </View>
       </View>
@@ -533,10 +520,10 @@ export default function HomeScreen() {
       <ScrollView
         ref={scrollViewRef}
         style={styles.scrollView}
-        contentContainerStyle={{ paddingTop: 16, paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 100 }}
+        contentContainerStyle={{ paddingTop: 20, paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0B6FAD']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.orange]} tintColor={colors.teal} />
         }
       >
 
@@ -551,29 +538,15 @@ export default function HomeScreen() {
         />
       ) : (
         <>
-          {/* Stats Card: solid Deep Sea #0B6FAD rounded-2xl with 3 columns */}
-          <View style={[styles.statsBanner, { backgroundColor: "#0B6FAD" }]}>
-            <View style={styles.statItem}>
-              <Ionicons name="book" size={20} color="#FFF" style={{ marginBottom: 4 }} />
-              <Text style={styles.statNumber}>{statsUnknown ? "–" : enrolledCourses.length}</Text>
-              <Text style={styles.statLabel}>Courses Enrolled</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#FFF" style={{ marginBottom: 4 }} />
-              <Text style={styles.statNumber}>{statsUnknown ? "–" : completedCount}</Text>
-              <Text style={styles.statLabel}>Courses Completed</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Ionicons name="trending-up" size={20} color="#FFF" style={{ marginBottom: 4 }} />
-              <Text style={styles.statNumber}>{statsUnknown ? "–" : `${avgProgress}%`}</Text>
-              <Text style={styles.statLabel}>Average Progress</Text>
-            </View>
+          {/* Stats: three tiles, as on the website Dashboard */}
+          <View style={styles.statsRow}>
+            <StatTile style={styles.statTile} value={statsUnknown ? "–" : String(enrolledCourses.length)} label="Enrolled" />
+            <StatTile style={styles.statTile} value={statsUnknown ? "–" : String(completedCount)} label="Completed" />
+            <StatTile style={styles.statTile} value={statsUnknown ? "–" : `${avgProgress}%`} label="Avg. progress" />
           </View>
 
           {progressError && (
-            <View style={{ marginHorizontal: 20, marginTop: -12, marginBottom: 20 }}>
+            <View style={{ marginHorizontal: 20, marginTop: -8, marginBottom: 20 }}>
               <LoadErrorNotice
                 message={loadErrorMessage(progressErrorKind, !statsUnknown)}
                 onRetry={onRefresh}
@@ -582,7 +555,7 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {/* Learning Streak Card & mini bar chart */}
+          {/* Learning streak and other learning numbers */}
           <StreakCarousel
             learningStreak={learningStreak}
             longestStreak={longestStreak}
@@ -596,7 +569,7 @@ export default function HomeScreen() {
             <HeroResumeCard item={sortedWatchlist[0]} />
           )}
 
-          {/* FEATURE ACTION CARDS below streak card */}
+          {/* Quick links */}
           <FeatureActionCards />
         </>
       )}
@@ -623,19 +596,21 @@ export default function HomeScreen() {
                   const target = item.link ?? item.action_url;
                   if (target) router.push(target);
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={item.title}
                 style={styles.promoCardWrapper}
               >
                 <ImageBackground
                   source={{ uri: item.image_url }}
-                  style={styles.promoCard}
-                  imageStyle={{ borderRadius: 16 }}
+                  style={[styles.promoCard, { borderColor: colors.outline }]}
+                  imageStyle={{ borderRadius: 18 }}
                 >
                   <View style={styles.promoOverlay}>
                     <Text style={styles.promoTitle}>{item.title}</Text>
                     {item.subtitle && <Text style={styles.promoSubtitle}>{item.subtitle}</Text>}
                     <View style={styles.promoBadge}>
-                      <Text style={styles.promoBadgeText}>Learn More</Text>
-                      <Ionicons name="arrow-forward" size={14} color="#FFF" />
+                      <Text style={styles.promoBadgeText}>Learn more</Text>
+                      <Ionicons name="arrow-forward" size={14} color="#0F172A" />
                     </View>
                   </View>
                 </ImageBackground>
@@ -649,8 +624,8 @@ export default function HomeScreen() {
                 style={[
                   styles.dot,
                   {
-                    backgroundColor: idx === activeBannerIndex ? "#0B6FAD" : colors.border,
-                    width: idx === activeBannerIndex ? 16 : 8,
+                    backgroundColor: idx === activeBannerIndex ? colors.teal : colors.line,
+                    width: idx === activeBannerIndex ? 18 : 8,
                   },
                 ]}
               />
@@ -663,7 +638,7 @@ export default function HomeScreen() {
       {user && sortedWatchlist.length > 1 && (
         <View style={styles.section}>
           <SectionHeader 
-            title="In-Progress Courses" 
+            title="In progress" 
             subtitle={`${sortedWatchlist.length - 1} other course${sortedWatchlist.length - 1 > 1 ? 's' : ''} in progress`}
             onSeeAll={() => router.push("/(tabs)/courses")} 
           />
@@ -686,8 +661,8 @@ export default function HomeScreen() {
           onLayout={(e) => setPopularCoursesY(e.nativeEvent.layout.y)}
         >
           <SectionHeader 
-            title="Popular Courses" 
-            onSeeAll={() => router.push({ pathname: "/(tabs)/store", params: { category: "Courses" } })} 
+            title="Popular courses" 
+            onSeeAll={() => router.push("/(tabs)/courses")} 
           />
           <ScrollView 
             horizontal 
@@ -703,7 +678,7 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {/* Custom PDF action button category cards */}
+      {/* Category cards */}
       <CategoryGrid
         onCategoryPress={(cat) => {
           if (cat === "all") {
@@ -724,7 +699,7 @@ export default function HomeScreen() {
       {popularKits.length > 0 && (
         <View style={styles.section}>
           <SectionHeader 
-            title="Popular Kits" 
+            title="Popular kits" 
             onSeeAll={() => router.push({ pathname: "/(tabs)/store", params: { category: "Physical Kits" } })} 
           />
           <ScrollView 
@@ -743,32 +718,32 @@ export default function HomeScreen() {
 
       {/* Ecosystem of MakersFlow */}
       <View style={styles.section}>
-        <View style={styles.sectionTitleContainer}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Ecosystem of MakersFlow</Text>
-        </View>
-        <View style={[styles.ecosystemCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <SectionHeader title="The MakersFlow family" />
+        <Sticker style={styles.ecosystemOuter} contentStyle={styles.ecosystemCard}>
           <View style={styles.ecosystemHeader}>
-            <Ionicons name="apps" size={28} color="#0B6FAD" />
-            <Text style={[styles.ecosystemTitle, { color: colors.foreground }]}>Our Partners & Brands</Text>
+            <TintIcon icon="apps-outline" tint="ice" size={44} />
+            <Text style={[styles.ecosystemTitle, { color: colors.foreground }]}>Our partners and brands</Text>
           </View>
-          <Text style={[styles.ecosystemDescription, { color: colors.mutedForeground }]}>
-            Discover the brands and partners that make up the MakersFlow ecosystem
+          <Text style={[styles.ecosystemDescription, { color: colors.slate }]}>
+            Discover the brands and partners that make up the MakersFlow ecosystem.
           </Text>
           <View style={styles.brandsContainer}>
-            <View style={[styles.brandPlaceholder, { backgroundColor: colors.muted, borderColor: colors.border, overflow: 'hidden' }]}>
+            <View style={[styles.brandPlaceholder, { backgroundColor: colors.cloud, borderColor: colors.line }]}>
               <Image
                 source={require('@/assets/images/partners/Flow Logo Gradient- v2.webp')}
                 style={{ width: '100%', height: '100%', resizeMode: 'cover' }}
+                accessibilityLabel="FLOW logo"
               />
             </View>
-            <View style={[styles.brandPlaceholder, { backgroundColor: colors.muted, borderColor: colors.border, overflow: 'hidden' }]}>
+            <View style={[styles.brandPlaceholder, { backgroundColor: colors.cloud, borderColor: colors.line }]}>
               <Image
                 source={require('@/assets/images/partners/foundation_logo.png')}
                 style={{ width: '100%', height: '100%', resizeMode: 'cover' }}
+                accessibilityLabel="Foundation logo"
               />
             </View>
           </View>
-        </View>
+        </Sticker>
       </View>
       </ScrollView>
     </View>
@@ -783,6 +758,11 @@ interface StreakCarouselProps {
   colors: any;
 }
 
+/**
+ * Swipeable cards with the learner's real numbers: current streak, best
+ * streak, lessons done and hours learned. (The old decorative mini bar chart
+ * is gone: its bars were fixed shapes, not data.)
+ */
 function StreakCarousel({
   learningStreak,
   longestStreak,
@@ -791,44 +771,41 @@ function StreakCarousel({
   colors,
 }: StreakCarouselProps) {
   const [activeStreakIndex, setActiveStreakIndex] = useState(0);
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-  const streakData = [
+  const streakData: { id: string; title: string; value: string; label: string; icon: IconName; tint: Tint }[] = [
     {
       id: "current_streak",
-      title: "Learning Streak",
-      value: `${learningStreak} days`,
-      icon: "flash",
-      bgColor: colors.accent,
-      iconBg: "#FF6B00",
-      label: "Active Days",
+      title: "Learning streak",
+      value: plural(learningStreak, "day", "days"),
+      icon: "flame",
+      tint: "peach",
+      label: learningStreak > 0 ? "Keep it going: learn today to add a day." : "Finish a lesson today to start a streak.",
     },
     {
       id: "longest_streak",
-      title: "Longest Streak",
-      value: `${longestStreak} days`,
+      title: "Longest streak",
+      value: plural(longestStreak, "day", "days"),
       icon: "trophy",
-      bgColor: colors.accent,
-      iconBg: "#17E5D3",
-      label: "Personal Best",
+      tint: "butter",
+      label: "Your personal best",
     },
     {
       id: "lessons_completed",
-      title: "Lessons Completed",
-      value: `${totalLessonsCompleted} lessons`,
-      icon: "book",
-      bgColor: colors.accent,
-      iconBg: "#17E5D3",
-      label: "Lessons Done",
+      title: "Lessons completed",
+      value: plural(totalLessonsCompleted, "lesson", "lessons"),
+      icon: "checkmark-done",
+      tint: "mint",
+      label: "Across all your courses",
     },
     {
       id: "hours_learned",
-      title: "Learning Time",
+      title: "Learning time",
       value: `${totalHoursLearned} hrs`,
       icon: "time",
-      bgColor: colors.accent,
-      iconBg: "#17E5D3",
-      label: "Hours Learned",
-    }
+      tint: "ice",
+      label: "Time spent in lessons",
+    },
   ];
 
   return (
@@ -846,32 +823,14 @@ function StreakCarousel({
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <View style={styles.streakCardWrapper}>
-            <View style={[styles.streakCard, { backgroundColor: item.bgColor, borderColor: "#D6E9F2" }]}>
-              <View style={[styles.streakIconContainer, { backgroundColor: item.iconBg }]}>
-                <Ionicons name={item.icon as any} size={28} color={item.id === "current_streak" ? "#FFF" : "#0B6FAD"} />
-              </View>
+            <Sticker contentStyle={styles.streakCard}>
+              <TintIcon icon={item.icon} tint={item.tint} size={60} />
               <View style={styles.streakContent}>
-                <View style={styles.streakTitleRow}>
-                  <Text style={styles.streakTitle}>{item.title}</Text>
-                  {item.id === "current_streak" && (
-                    <View style={styles.keepItUpBadge}>
-                      <Text style={styles.keepItUpText}>Keep it up!</Text>
-                    </View>
-                  )}
-                </View>
+                <Text style={[styles.streakTitle, { color: colors.teal }]}>{item.title.toUpperCase()}</Text>
                 <Text style={[styles.streakValue, { color: colors.foreground }]}>{item.value}</Text>
-                <Text style={[styles.streakLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+                <Text style={[styles.streakLabel, { color: colors.slate }]} numberOfLines={2}>{item.label}</Text>
               </View>
-              
-              {/* Mini bar chart visual on the right in Aqua */}
-              <View style={styles.miniBarChart}>
-                <View style={[styles.miniBar, { height: 12 }]} />
-                <View style={[styles.miniBar, { height: 18 }]} />
-                <View style={[styles.miniBar, { height: 15 }]} />
-                <View style={[styles.miniBar, { height: 22 }]} />
-                <View style={[styles.miniBar, { height: 28, backgroundColor: "#0B6FAD" }]} />
-              </View>
-            </View>
+            </Sticker>
           </View>
         )}
       />
@@ -882,8 +841,8 @@ function StreakCarousel({
             style={[
               styles.streakDot,
               {
-                backgroundColor: idx === activeStreakIndex ? "#0B6FAD" : colors.border,
-                width: idx === activeStreakIndex ? 16 : 8,
+                backgroundColor: idx === activeStreakIndex ? colors.teal : colors.line,
+                width: idx === activeStreakIndex ? 18 : 8,
               },
             ]}
           />
@@ -896,7 +855,7 @@ function StreakCarousel({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   fixedHeader: {
-    paddingBottom: 16,
+    paddingBottom: 14,
     borderBottomWidth: 1,
   },
   scrollView: { flex: 1 },
@@ -905,97 +864,55 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
+    gap: 12,
   },
-  greeting: { fontSize: 14, fontFamily: "Fredoka_500Medium" },
-  userName: { fontSize: 22, fontFamily: "Fredoka_700Bold" },
+  headerText: { flex: 1, minWidth: 0, gap: 2 },
+  userName: { fontSize: 26, lineHeight: 32, fontFamily: "Fredoka_700Bold" },
   headerButtons: {
     flexDirection: "row",
-    gap: 8,
+    gap: 10,
   },
-  circleHeaderBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "rgba(15, 42, 61, 0.08)",
+  tintIcon: {
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },
-  redDotBadge: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#EF4444",
-  },
-  whiteSquareBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-    borderWidth: 1,
-  },
-  notifBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#EF4444",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  notifBadgeText: { color: "#FFF", fontSize: 10, fontFamily: "Fredoka_700Bold" },
-  statsBanner: {
-    marginHorizontal: 20,
-    borderRadius: 16,
+
+  statsRow: {
     flexDirection: "row",
-    paddingVertical: 20,
+    gap: 10,
+    marginHorizontal: 20,
     marginBottom: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
-  statItem: { flex: 1, alignItems: "center", paddingHorizontal: 4 },
-  statNumber: { fontSize: 26, fontFamily: "Fredoka_700Bold", color: "#FFF", marginBottom: 2 },
-  statLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.9)", marginTop: 4, textAlign: "center" },
-  statDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.2)" },
-  
+  statTile: { flex: 1, padding: 12, alignItems: "center" },
+
   promoSection: {
-    marginBottom: 28,
+    marginBottom: 32,
   },
   promoCardWrapper: {
     width: SCREEN_WIDTH - 40,
     marginHorizontal: 20,
-    height: 160,
+    height: 168,
   },
   promoCard: {
     flex: 1,
-    height: 160,
+    height: 168,
     justifyContent: "flex-end",
+    borderRadius: 20,
+    borderWidth: 2,
+    overflow: "hidden",
   },
   promoOverlay: {
     padding: 16,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    borderRadius: 16,
+    backgroundColor: "rgba(15, 23, 42, 0.55)",
     flex: 1,
     justifyContent: "flex-end",
     gap: 4,
   },
   promoTitle: {
-    color: "#FFF",
-    fontSize: 18,
+    color: "#FFFFFF",
+    fontSize: 20,
+    lineHeight: 26,
     fontFamily: "Fredoka_700Bold",
   },
   promoSubtitle: {
@@ -1007,16 +924,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginTop: 6,
+    marginTop: 8,
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.2)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   promoBadgeText: {
-    color: "#FFF",
-    fontSize: 11,
+    color: "#0F172A",
+    fontSize: 12,
     fontFamily: "Inter_600SemiBold",
   },
   dotsContainer: {
@@ -1024,79 +941,53 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 6,
-    marginTop: 10,
+    marginTop: 12,
   },
   dot: {
     height: 8,
     borderRadius: 4,
   },
   section: { marginBottom: 32 },
-  sectionTitleContainer: {
-    paddingHorizontal: 20,
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontFamily: "Fredoka_700Bold",
-  },
   carouselContent: { paddingLeft: 20, paddingRight: 20 },
-  
+
   categoryCardsScroll: {
     paddingLeft: 20,
     paddingRight: 20,
-    gap: 16,
+    gap: 12,
   },
-  catActionCard: {
-    width: 170,
-    borderWidth: 1,
-    borderRadius: 16,
+  catCardOuter: { width: 168 },
+  catCard: {
     padding: 16,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  catIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
   },
   catCardName: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "Fredoka_600SemiBold",
-    marginBottom: 6,
+    marginTop: 12,
+    marginBottom: 4,
     textAlign: "center",
   },
   catCardDesc: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter_400Regular",
     textAlign: "center",
     marginBottom: 12,
     height: 32,
     lineHeight: 16,
   },
-  catCardBtn: {
-    width: "100%",
-    height: 32,
-    borderRadius: 16,
+  catCardLink: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 4,
   },
-  catCardBtnText: {
-    fontSize: 12,
-    fontFamily: "Fredoka_600SemiBold",
+  catCardLinkText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
   },
 
+  ecosystemOuter: { marginHorizontal: 20 },
   ecosystemCard: {
-    marginHorizontal: 20,
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 24,
+    padding: 20,
   },
   ecosystemHeader: {
     flexDirection: "row",
@@ -1105,6 +996,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   ecosystemTitle: {
+    flex: 1,
     fontSize: 18,
     fontFamily: "Fredoka_700Bold",
   },
@@ -1112,24 +1004,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_400Regular",
     lineHeight: 20,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   brandsContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 16,
+    gap: 12,
   },
   brandPlaceholder: {
     width: 100,
     height: 80,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: 14,
+    borderWidth: 2,
+    overflow: "hidden",
   },
   carouselSection: {
     marginBottom: 24,
-    alignItems: "center",
   },
   streakCardWrapper: {
     width: SCREEN_WIDTH,
@@ -1138,204 +1028,106 @@ const styles = StyleSheet.create({
   streakCard: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 20,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 20,
-  },
-  streakIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
+    padding: 18,
+    gap: 16,
   },
   streakContent: {
     flex: 1,
-    gap: 4,
-  },
-  streakTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    gap: 2,
   },
   streakTitle: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    color: "#0B6FAD",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  keepItUpBadge: {
-    backgroundColor: "#17E5D3",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  keepItUpText: {
-    fontSize: 9,
-    fontFamily: "Fredoka_700Bold",
-    color: "#063B4F",
+    letterSpacing: 0.6,
   },
   streakValue: {
-    fontSize: 24,
+    fontSize: 26,
+    lineHeight: 32,
     fontFamily: "Fredoka_700Bold",
   },
   streakLabel: {
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: "Inter_400Regular",
-  },
-  miniBarChart: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 3,
-    height: 32,
-  },
-  miniBar: {
-    width: 4,
-    borderRadius: 2,
-    backgroundColor: "#17E5D3",
   },
   streakDotsContainer: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     marginTop: 12,
   },
   streakDot: {
     height: 8,
     borderRadius: 4,
   },
-  
+
+  guestOuter: { marginHorizontal: 20, marginBottom: 28 },
   guestCard: {
-    marginHorizontal: 20,
-    borderRadius: 20,
-    borderWidth: 1,
     padding: 24,
     alignItems: "center",
-    marginBottom: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  guestIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
   },
   guestTitle: {
-    fontSize: 20,
+    fontSize: 22,
+    lineHeight: 28,
     fontFamily: "Fredoka_700Bold",
+    marginTop: 14,
     marginBottom: 8,
+    textAlign: "center",
   },
   guestSubtitleText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Inter_400Regular",
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: 22,
     marginBottom: 20,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
   },
   guestActions: {
-    flexDirection: "row",
-    gap: 12,
+    gap: 10,
     width: "100%",
   },
-  guestPrimaryBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  guestPrimaryBtnText: {
-    fontSize: 15,
-    fontFamily: "Fredoka_600SemiBold",
-    color: "#FFF",
-  },
-  guestSecondaryBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  guestSecondaryBtnText: {
-    fontSize: 15,
-    fontFamily: "Fredoka_600SemiBold",
-  },
 
-  // FEATURE ACTION CARDS STYLES (PDF item #8)
+  // Quick links
   featureCardsSection: {
-    marginHorizontal: SPACING.xl,
-    gap: SPACING.md,
-    marginBottom: 28,
+    marginHorizontal: 20,
+    gap: 10,
+    marginBottom: 32,
   },
   featureActionCard: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  featureCardIconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 16,
+    padding: 14,
+    gap: 14,
   },
   featureCardContent: {
     flex: 1,
   },
   featureCardTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "Fredoka_600SemiBold",
     marginBottom: 2,
   },
   featureCardSub: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_400Regular",
   },
   featureCardArrowBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },
 
-  // HERO RESUME CARD STYLES
-  heroResumeCard: {
-    marginHorizontal: SPACING.xl,
-    marginTop: 16,
+  // Continue learning card
+  heroResumeOuter: {
+    marginHorizontal: 20,
     marginBottom: 24,
-    borderRadius: 20,
-    borderWidth: 1,
+  },
+  heroResumeCard: {
     padding: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
   },
   heroResumeHeaderRow: {
     flexDirection: "row",
@@ -1349,27 +1141,26 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
   },
   heroResumeBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.5,
   },
   heroResumePctText: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_600SemiBold",
   },
   heroResumeBodyRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 14,
+    marginBottom: 16,
   },
   heroResumeImageContainer: {
-    position: "relative",
-    width: 60,
-    height: 60,
-    borderRadius: 12,
+    width: 64,
+    height: 64,
+    borderRadius: 14,
+    borderWidth: 2,
     overflow: "hidden",
     marginRight: 14,
   },
@@ -1377,47 +1168,27 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  heroResumePlayCircle: {
-    position: "absolute",
-    top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   heroResumeTextContent: {
     flex: 1,
   },
   heroResumeCourseTitle: {
-    fontSize: 15,
+    fontSize: 17,
     fontFamily: "Fredoka_700Bold",
     marginBottom: 2,
   },
   heroResumeLessonTitle: {
     fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    marginBottom: 8,
+    fontFamily: "Inter_500Medium",
+    marginBottom: 10,
   },
   heroResumeProgressTrack: {
-    height: 6,
-    borderRadius: 3,
+    height: 8,
+    borderRadius: 4,
     overflow: "hidden",
     width: "100%",
   },
   heroResumeProgressFill: {
     height: "100%",
-    borderRadius: 3,
-  },
-  heroResumeActionBtn: {
-    height: 44,
-    borderRadius: 22,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  heroResumeActionBtnText: {
-    color: "#FFF",
-    fontSize: 14,
-    fontFamily: "Fredoka_700Bold",
+    borderRadius: 4,
   },
 });
