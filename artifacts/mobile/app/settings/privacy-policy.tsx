@@ -4,27 +4,21 @@ import React from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+import { ScreenHeader } from "@/components/ScreenHeader";
 
 export default function PrivacyPolicyScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Privacy Policy</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <ScreenHeader title="Privacy Policy" />
 
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.lastUpdated, { color: colors.mutedForeground }]}>Last updated: January 2025</Text>
+        <Text style={[styles.lastUpdated, { color: colors.slate }]}>Last updated: January 2025</Text>
 
         <Text style={[styles.body, { color: colors.foreground }]}>
           MakersFlow ("we", "us", or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile learning management system application.
@@ -161,7 +155,7 @@ export default function PrivacyPolicyScreen() {
             { opacity: pressed ? 0.7 : 1, marginTop: 4 }
           ]}
         >
-          <Text style={[styles.body, { color: colors.primary, fontFamily: "Inter_600SemiBold" }]}>
+          <Text style={[styles.body, { color: colors.teal, fontFamily: "Inter_600SemiBold" }]}>
             Support: Settings → <Text style={{ textDecorationLine: "underline" }}>Help & Support</Text>
           </Text>
         </Pressable>
@@ -172,18 +166,9 @@ export default function PrivacyPolicyScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
-  lastUpdated: { fontSize: 12, fontStyle: "italic", fontFamily: "Inter_400Regular", marginBottom: 16 },
-  sectionTitle: { fontSize: 16, fontFamily: "Fredoka_700Bold", marginTop: 24, marginBottom: 8 },
+  lastUpdated: { fontSize: 12, fontFamily: "Inter_500Medium", marginBottom: 16 },
+  sectionTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold", marginTop: 24, marginBottom: 8 },
   subheading: { fontSize: 14, fontFamily: "Fredoka_600SemiBold", marginTop: 12, marginBottom: 6 },
-  body: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 22, marginBottom: 12 },
-  bulletItem: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 22, marginBottom: 6, paddingLeft: 8 },
+  body: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 23, marginBottom: 12 },
+  bulletItem: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 22, marginBottom: 6, paddingLeft: 8 },
 });

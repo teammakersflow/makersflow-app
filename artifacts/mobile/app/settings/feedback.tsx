@@ -3,7 +3,6 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -17,6 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { apiRequest } from "@/lib/auth/apiClient";
+import { ScreenHeader } from "@/components/ScreenHeader";
+import { MFButton } from "@/components/mf";
 
 export default function FeedbackScreen() {
   const colors = useColors();
@@ -28,8 +29,6 @@ export default function FeedbackScreen() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
-
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   async function handleSubmit() {
     setError("");
@@ -69,27 +68,16 @@ export default function FeedbackScreen() {
   if (submitted) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-          </Pressable>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>Feedback</Text>
-          <View style={styles.backBtn} />
-        </View>
+        <ScreenHeader title="Feedback" />
         <View style={styles.successContainer}>
-          <View style={[styles.successIconWrap, { backgroundColor: "#DCF7F4" }]}>
-            <Ionicons name="checkmark-circle" size={48} color="#0B6FAD" />
+          <View style={[styles.successIconWrap, { backgroundColor: colors.sprout, borderColor: colors.outline }]}>
+            <Ionicons name="checkmark" size={44} color={colors.sproutInk} />
           </View>
-          <Text style={[styles.successTitle, { color: colors.foreground }]}>Thank you!</Text>
-          <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
-            Your feedback helps us improve EDODWAJA for everyone.
+          <Text style={[styles.successTitle, { color: colors.foreground }]} accessibilityRole="header">Thank you!</Text>
+          <Text style={[styles.successSub, { color: colors.slate }]}>
+            Your feedback helps us improve MakersFlow for everyone.
           </Text>
-          <Pressable
-            style={[styles.doneBtn, { backgroundColor: "#0B6FAD" }]}
-            onPress={() => router.back()}
-          >
-            <Text style={styles.doneBtnText}>Done</Text>
-          </Pressable>
+          <MFButton title="Done" variant="primary" onPress={() => router.back()} style={{ marginTop: 8 }} />
         </View>
       </View>
     );
@@ -98,23 +86,17 @@ export default function FeedbackScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-          </Pressable>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>Feedback</Text>
-          <View style={styles.backBtn} />
-        </View>
+        <ScreenHeader title="Feedback" />
 
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outline }]}>
             <Text style={[styles.sectionLabel, { color: colors.foreground }]}>How would you rate your experience?</Text>
 
-            <View style={styles.starsRow}>
+            <View style={styles.starsRow} accessibilityRole="radiogroup" accessibilityLabel="Rating">
               {[1, 2, 3, 4, 5].map((star) => (
                 <Pressable
                   key={star}
@@ -124,61 +106,55 @@ export default function FeedbackScreen() {
                     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   }}
                   style={styles.starBtn}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: star === rating, checked: star === rating }}
+                  accessibilityLabel={`${star} ${star === 1 ? "star" : "stars"}`}
                 >
                   <Ionicons
                     name={star <= rating ? "star" : "star-outline"}
                     size={36}
-                    color={star <= rating ? "#0B6FAD" : "#D6E9F2"}
+                    color={star <= rating ? colors.sunshine : colors.slate}
                   />
                 </Pressable>
               ))}
             </View>
 
             {rating > 0 && (
-              <Text style={[styles.ratingLabel, { color: colors.mutedForeground }]}>
+              <Text style={[styles.ratingLabel, { color: colors.foreground }]}>
                 {["", "Poor", "Fair", "Good", "Very Good", "Excellent"][rating]}
               </Text>
             )}
           </View>
 
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outline }]}>
             <Text style={[styles.sectionLabel, { color: colors.foreground }]}>
               Tell us more
             </Text>
             <TextInput
-              style={[styles.textArea, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+              style={[styles.textArea, { color: colors.foreground, borderColor: colors.line, backgroundColor: colors.card }]}
               value={message}
               onChangeText={setMessage}
               placeholder="What did you like or what can we improve?"
-              placeholderTextColor={colors.mutedForeground}
+              placeholderTextColor={colors.slate}
               multiline
               numberOfLines={5}
               textAlignVertical="top"
               maxLength={500}
+              accessibilityLabel="Your feedback"
             />
-            <Text style={[styles.charCount, { color: colors.mutedForeground }]}>
+            <Text style={[styles.charCount, { color: colors.slate }]}>
               {message.length}/500
             </Text>
           </View>
 
           {error ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={14} color="#DC2626" />
-              <Text style={styles.errorText}>{error}</Text>
+            <View style={[styles.errorBox, { backgroundColor: colors.peach }]} accessibilityRole="alert">
+              <Ionicons name="alert-circle-outline" size={16} color={colors.peachInk} />
+              <Text style={[styles.errorText, { color: colors.peachInk }]}>{error}</Text>
             </View>
           ) : null}
 
-          <Pressable
-            style={({ pressed }) => [styles.submitBtn, { backgroundColor: "#0B6FAD", opacity: pressed || loading ? 0.85 : 1 }]}
-            onPress={handleSubmit}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFF" />
-            ) : (
-              <Text style={styles.submitBtnText}>Submit Feedback</Text>
-            )}
-          </Pressable>
+          <MFButton title="Submit Feedback" variant="primary" fullWidth loading={loading} onPress={handleSubmit} />
         </ScrollView>
       </View>
     </KeyboardAvoidingView>
@@ -187,30 +163,20 @@ export default function FeedbackScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-  },
-  backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
   content: { padding: 20, gap: 16 },
   card: {
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 18,
+    borderWidth: 2,
     padding: 20,
     gap: 14,
   },
-  sectionLabel: { fontSize: 15, fontFamily: "Fredoka_600SemiBold" },
+  sectionLabel: { fontSize: 16, fontFamily: "Fredoka_600SemiBold" },
   starsRow: { flexDirection: "row", justifyContent: "center", gap: 8 },
   starBtn: { padding: 4 },
   ratingLabel: { textAlign: "center", fontSize: 14, fontFamily: "Inter_600SemiBold", marginTop: -4 },
   textArea: {
-    borderWidth: 1.5,
-    borderRadius: 12,
+    borderWidth: 2,
+    borderRadius: 14,
     padding: 14,
     fontSize: 15,
     fontFamily: "Inter_400Regular",
@@ -222,42 +188,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#FEE2E2",
+    borderRadius: 14,
   },
-  errorText: { fontSize: 13, color: "#DC2626", flex: 1, fontFamily: "Inter_400Regular" },
-  submitBtn: {
-    height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-  },
-  submitBtnText: { fontSize: 16, fontFamily: "Fredoka_600SemiBold", color: "#FFF" },
+  errorText: { fontSize: 13, flex: 1, fontFamily: "Inter_500Medium" },
   successContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 40,
-    gap: 16,
+    gap: 12,
   },
   successIconWrap: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
   },
   successTitle: { fontSize: 26, fontFamily: "Fredoka_700Bold" },
   successSub: { fontSize: 15, textAlign: "center", lineHeight: 22, fontFamily: "Inter_400Regular" },
-  doneBtn: {
-    marginTop: 8,
-    height: 48,
-    paddingHorizontal: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  doneBtnText: { fontSize: 16, fontFamily: "Fredoka_600SemiBold", color: "#FFF" },
 });
