@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, Alert, Platform, Dimensions } from "react-native";
+import { Sticker } from "@/components/mf";
 import { Image } from "expo-image";
 import { Product } from "@/data/mockData";
 import { getOptimizedImageUrl } from "@/lib/thumbnailUtils";
@@ -33,21 +34,9 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
   const isWishlisted = isProductInWishlist(product.id);
   const isFlat = variant === "flat";
 
-  const renderStars = (rating: number) => {
-    const stars = [];
-    const fullStars = Math.floor(rating || 0);
-    for (let i = 1; i <= 5; i++) {
-      stars.push(
-        <Ionicons
-          key={i}
-          name={i <= fullStars ? "star" : "star-outline"}
-          size={11}
-          color="#F59E0B"
-        />
-      );
-    }
-    return stars;
-  };
+  // Only show a saving when there is a real higher original price.
+  const hasDiscount = product.originalPrice > product.price && discount > 0;
+  const saving = hasDiscount ? product.originalPrice - product.price : 0;
 
   const handleToggleWishlist = async (e: any) => {
     e.preventDefault();
@@ -104,18 +93,25 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
     ? product.images
     : null;
 
+  const IMAGE_HEIGHT = 124;
+
+  // Redesign: website kit card. Sticker card, discount badge and heart on the
+  // photo, category chip, price with "Save ₹x", orange Add button.
+  // `variant` is kept for callers; both variants now share the sticker look.
+  void isFlat;
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        gridMode && styles.gridCard,
-        isFlat ? styles.flatCard : { backgroundColor: colors.card, borderColor: colors.border },
-        { opacity: pressed ? 0.8 : 1 },
-      ]}
+    <Sticker
+      style={[styles.card, gridMode && styles.gridCard]}
+      contentStyle={{ backgroundColor: colors.card }}
+      radius={18}
       onPress={() => router.push({ pathname: "/store/[id]", params: { id: product.id } })}
+      accessibilityLabel={`${product.title}, ₹${product.price}${product.inStock ? "" : ", out of stock"}`}
     >
-      <View style={[styles.imageContainer, isFlat && { borderRadius: 8 }]} onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}>
+      <View
+        style={[styles.imageContainer, { height: IMAGE_HEIGHT, backgroundColor: colors.cloud }]}
+        onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+      >
         {productImages ? (
           <View style={{ flex: 1 }}>
             <ScrollView
@@ -127,8 +123,8 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
                 const index = Math.round(e.nativeEvent.contentOffset.x / (containerWidth || CARD_WIDTH));
                 setActiveIndex(index);
               }}
-              style={{ width: containerWidth || CARD_WIDTH, height: 120 }}
-              contentContainerStyle={{ height: 120 }}
+              style={{ width: containerWidth || CARD_WIDTH, height: IMAGE_HEIGHT }}
+              contentContainerStyle={{ height: IMAGE_HEIGHT }}
             >
               {productImages.map((item: any, index: number) => {
                 const src = typeof item === "string" ? { uri: item } : item;
@@ -137,7 +133,7 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
                     key={`img_${index}`}
                     source={getOptimizedImageUrl(src, { width: 400, height: 260 })}
                     cachePolicy="memory-disk"
-                    style={{ width: containerWidth || CARD_WIDTH, height: 120 }}
+                    style={{ width: containerWidth || CARD_WIDTH, height: IMAGE_HEIGHT }}
                     contentFit="cover"
                     transition={200}
                   />
@@ -151,7 +147,7 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
                     key={i}
                     style={[
                       styles.dot,
-                      { backgroundColor: i === activeIndex ? "#0B6FAD" : "#D6E9F2" }
+                      { backgroundColor: i === activeIndex ? colors.turquoise : "rgba(255,255,255,0.7)" },
                     ]}
                   />
                 ))}
@@ -161,117 +157,135 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
         ) : (
           <Image source={getOptimizedImageUrl(product.thumbnail, { width: 400, height: 260 })} cachePolicy="memory-disk" style={styles.thumbnail} contentFit="cover" transition={200} />
         )}
-        {product.badge && (
-          <View style={[styles.badge, { backgroundColor: colors.secondary }]}>
+
+        {/* Discount, or the product's own badge */}
+        {hasDiscount ? (
+          <View style={[styles.badge, { backgroundColor: colors.navy }]}>
+            <Text style={styles.badgeText}>-{discount}%</Text>
+          </View>
+        ) : product.badge ? (
+          <View style={[styles.badge, { backgroundColor: colors.navy }]}>
             <Text style={styles.badgeText}>{product.badge}</Text>
           </View>
-        )}
-        
+        ) : null}
+
         {/* Wishlist heart top-right of image */}
         <Pressable
-          style={styles.imageHeartBtn}
+          style={({ pressed }) => [
+            styles.imageHeartBtn,
+            { backgroundColor: colors.card, borderColor: colors.outline, opacity: pressed ? 0.8 : 1 },
+          ]}
           onPress={handleToggleWishlist}
+          accessibilityRole="button"
+          accessibilityLabel={isWishlisted ? `Remove ${product.title} from saved` : `Save ${product.title}`}
+          accessibilityState={{ selected: isWishlisted }}
+          hitSlop={6}
         >
           <Ionicons
             name={isWishlisted ? "heart" : "heart-outline"}
             size={16}
-            color={isWishlisted ? "#EF4444" : "#9CA3AF"}
+            color={isWishlisted ? colors.orange : colors.foreground}
           />
         </Pressable>
 
-        {/* Out of Stock overlay */}
+        {/* Out of stock */}
         {!product.inStock && (
           <View style={styles.outOfStockOverlay}>
-            <View style={styles.outOfStockPill}>
-              <Text style={styles.outOfStockText}>Out of Stock</Text>
+            <View style={[styles.outOfStockPill, { backgroundColor: colors.peach, borderColor: colors.outline }]}>
+              <Text style={[styles.outOfStockText, { color: colors.peachInk }]}>Out of stock</Text>
             </View>
           </View>
         )}
       </View>
-      <View style={isFlat ? styles.flatContent : styles.content}>
-        {isFlat ? (
-          <View style={[styles.categoryPill, { backgroundColor: colors.accent }]}>
-            <Text style={[styles.categoryText, { color: colors.primary }]}>{product.subcategory}</Text>
-          </View>
-        ) : (
-          <Text style={[styles.subcategory, { color: colors.mutedForeground }]}>{product.subcategory}</Text>
-        )}
-        
-        <Text style={[
-          isFlat ? styles.flatTitle : styles.title,
-          { color: colors.foreground }
-        ]} numberOfLines={2}>
+
+      <View style={styles.content}>
+        {/* Stock status, as on the website kit card (every kit's category is
+            "Physical Kits", so a category chip would say nothing) */}
+        <View style={[styles.categoryPill, { backgroundColor: product.inStock ? colors.sprout : colors.peach }]}>
+          <Text
+            style={[styles.categoryText, { color: product.inStock ? colors.sproutInk : colors.peachInk }]}
+            numberOfLines={1}
+          >
+            {product.inStock ? "In stock" : "Out of stock"}
+          </Text>
+        </View>
+
+        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
           {product.title}
         </Text>
 
         {product.reviews > 0 && product.rating > 0 ? (
           <View style={styles.ratingRow}>
-            <View style={styles.starsContainer}>
-              {renderStars(product.rating)}
-            </View>
-            {isFlat && (
-              <Text style={[styles.ratingNumber, { color: colors.mutedForeground }]}>
-                {product.rating}
-              </Text>
-            )}
-            <Text style={[styles.reviews, { color: colors.mutedForeground }]}>
-              ({product.reviews})
+            <Ionicons name="star" size={12} color={colors.orange} />
+            <Text style={[styles.ratingNumber, { color: colors.foreground }]}>
+              {Number(product.rating).toFixed(1)}
             </Text>
+            <Text style={[styles.reviews, { color: colors.slate }]}>({product.reviews})</Text>
           </View>
         ) : null}
 
         <View style={styles.priceRow}>
           <View style={styles.priceGroup}>
-            <Text style={[
-              isFlat ? styles.flatPrice : styles.price,
-              { color: isFlat ? colors.foreground : "#0B6FAD" }
-            ]} numberOfLines={1}>
+            <Text style={[styles.price, { color: colors.foreground }]} numberOfLines={1}>
               ₹{product.price}
             </Text>
-            {discount > 0 && (
-              <Text style={[styles.originalPrice, { color: colors.mutedForeground }]} numberOfLines={1}>
-                ₹{product.originalPrice}
-              </Text>
+            {hasDiscount && (
+              <View style={styles.savingRow}>
+                <Text style={[styles.originalPrice, { color: colors.slate }]}>₹{product.originalPrice}</Text>
+                <Text style={[styles.saving, { color: colors.teal }]}>Save ₹{saving}</Text>
+              </View>
             )}
           </View>
-          
-          {/* Add to Cart Pill button */}
+
+          {/* Add to cart */}
           <Pressable
-            style={[styles.addCartPillBtn, { opacity: product.inStock ? 1 : 0.5 }]}
             onPress={handleAddToCart}
             disabled={!product.inStock}
+            accessibilityRole="button"
+            accessibilityLabel={product.inStock ? `Add ${product.title} to cart` : `${product.title} is out of stock`}
+            accessibilityState={{ disabled: !product.inStock }}
+            hitSlop={6}
           >
-            <Ionicons name="cart" size={12} color="#FFF" />
-            <Text style={styles.addCartPillText}>Add</Text>
+            {({ pressed }) => (
+              <View style={{ marginRight: product.inStock ? 2 : 0, marginBottom: product.inStock ? 2 : 0 }}>
+                {product.inStock && !pressed && (
+                  <View style={[styles.addShadow, { backgroundColor: colors.outline }]} />
+                )}
+                <View
+                  style={[
+                    styles.addCartPillBtn,
+                    product.inStock
+                      ? { backgroundColor: colors.orange, borderColor: colors.outline }
+                      : { backgroundColor: colors.cloud, borderColor: colors.line },
+                    product.inStock && pressed && { transform: [{ translateX: 2 }, { translateY: 2 }] },
+                  ]}
+                >
+                  <Ionicons name="cart" size={13} color={product.inStock ? colors.onOrange : colors.slate} />
+                  <Text style={[styles.addCartPillText, { color: product.inStock ? colors.onOrange : colors.slate }]}>
+                    {product.inStock ? "Add" : "Sold out"}
+                  </Text>
+                </View>
+              </View>
+            )}
           </Pressable>
         </View>
       </View>
-    </Pressable>
+    </Sticker>
   );
 });
 
 const styles = StyleSheet.create({
   card: {
     width: CARD_WIDTH,
-    marginRight: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    overflow: "hidden",
+    // Matches the CourseCard gap, so Home's carousels snap one card at a time.
+    marginRight: 8,
   },
   gridCard: {
-    marginRight: 0,
     width: "100%",
-  },
-  flatCard: {
-    backgroundColor: "transparent",
-    borderWidth: 0,
-    borderRadius: 0,
-    borderColor: "transparent",
+    marginRight: 4,
   },
   imageContainer: {
     position: "relative",
-    height: 120,
     width: "100%",
     overflow: "hidden",
   },
@@ -285,93 +299,88 @@ const styles = StyleSheet.create({
     left: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 999,
   },
   badgeText: {
-    fontSize: 10,
-    fontFamily: "Fredoka_700Bold",
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
     color: "#FFFFFF",
   },
   imageHeartBtn: {
     position: "absolute",
     top: 8,
     right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
   },
   outOfStockOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(255, 255, 255, 0.65)",
+    backgroundColor: "rgba(15, 23, 42, 0.35)",
     alignItems: "center",
     justifyContent: "center",
   },
   outOfStockPill: {
-    backgroundColor: "#EF4444",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
+    borderWidth: 2,
   },
   outOfStockText: {
-    fontSize: 10,
-    fontFamily: "Fredoka_700Bold",
-    color: "#FFF",
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
   },
   content: {
     padding: 12,
-    gap: 4,
+    gap: 6,
   },
-  subcategory: {
-    fontSize: 10,
+  categoryPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    maxWidth: "100%",
+  },
+  categoryText: {
+    fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   title: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Fredoka_600SemiBold",
-    lineHeight: 18,
-    height: 36,
+    lineHeight: 19,
+    minHeight: 38,
   },
   ratingRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginTop: 2,
   },
-  starsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 1,
+  ratingNumber: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
   },
   reviews: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter_400Regular",
   },
   priceRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
-    marginTop: 4,
-    gap: 8,
+    marginTop: 2,
+    gap: 6,
   },
   priceGroup: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flexWrap: "wrap",
+    minWidth: 0,
   },
   price: {
-    fontSize: 15,
+    fontSize: 18,
+    lineHeight: 22,
     fontFamily: "Fredoka_700Bold",
   },
   originalPrice: {
@@ -379,20 +388,36 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     textDecorationLine: "line-through",
   },
+  savingRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 6,
+  },
+  saving: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+  },
+  addShadow: {
+    position: "absolute",
+    top: 2,
+    left: 2,
+    right: -2,
+    bottom: -2,
+    borderRadius: 999,
+  },
   addCartPillBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: "#0B6FAD",
-    height: 28,
-    borderRadius: 14,
-    paddingHorizontal: 8,
+    height: 32,
+    borderRadius: 999,
+    borderWidth: 2,
+    paddingHorizontal: 10,
   },
   addCartPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Fredoka_600SemiBold",
-    color: "#FFF",
   },
   paginationDots: {
     position: "absolute",
@@ -408,36 +433,5 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-  },
-  flatContent: {
-    paddingTop: 10,
-    paddingHorizontal: 12,
-    paddingBottom: 10,
-    gap: 4,
-  },
-  flatTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 18,
-  },
-  flatPrice: {
-    fontSize: 14,
-    fontWeight: "800",
-    marginTop: 4,
-    flex: 1,
-  },
-  categoryPill: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  categoryText: {
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  ratingNumber: {
-    fontSize: 11,
-    fontWeight: "700",
   },
 });
