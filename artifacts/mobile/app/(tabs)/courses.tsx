@@ -13,6 +13,7 @@ import { useNetwork } from "@/context/NetworkContext";
 import { useTabSwipe } from "@/hooks/useTabSwipe";
 import { getProgressVersion } from "@/lib/courseCompletion";
 import { LoadErrorNotice } from "@/components/LoadErrorNotice";
+import { FilterChip, MFButton } from "@/components/mf";
 import { classifyApiError, loadErrorMessage, type ApiErrorKind } from "@/lib/apiErrorKind";
 
 export default function CoursesScreen() {
@@ -173,17 +174,19 @@ export default function CoursesScreen() {
         <View style={styles.titleRow}>
           <View>
             <Text style={[styles.pageTitle, { color: colors.foreground }]}>
-              {user ? "My Courses" : "Explore Courses"}
+              {user ? "My courses" : "Courses"}
             </Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {user ? `${totalEnrolled} enrolled` : "Explore our technical catalog"}
+              {user ? `${totalEnrolled} enrolled` : "Hands-on courses you can build along with"}
             </Text>
           </View>
           <Pressable
-            style={[styles.cartBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={[styles.cartBtn, { backgroundColor: colors.card, borderColor: colors.outline }]}
+            accessibilityRole="button"
+            accessibilityLabel="Kits and cart"
             onPress={() => router.push("/(tabs)/store")}
           >
-            <Ionicons name="cart" size={20} color="#0B6FAD" />
+            <Ionicons name="cart" size={20} color={colors.foreground} />
           </Pressable>
         </View>
       </View>
@@ -196,34 +199,13 @@ export default function CoursesScreen() {
           contentContainerStyle={styles.filterChipsScroll}
         >
           {["All", "Robotics", "IoT", "Coding", "Embedded Systems"].map((cat) => {
-            const isActive = selectedCategory === cat;
             return (
-              <Pressable
+              <FilterChip
                 key={cat}
-                style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: isActive ? colors.primary : colors.card,
-                    borderColor: isActive ? "transparent" : colors.border,
-                  }
-                ]}
+                label={cat}
+                selected={selectedCategory === cat}
                 onPress={() => setSelectedCategory(cat)}
-              >
-                {isActive && (
-                  <Ionicons name="checkmark" size={14} color="#FFF" style={{ marginRight: 4 }} />
-                )}
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    {
-                      color: isActive ? "#FFF" : colors.mutedForeground,
-                      fontFamily: isActive ? "Inter_600SemiBold" : "Inter_400Regular",
-                    }
-                  ]}
-                >
-                  {cat}
-                </Text>
-              </Pressable>
+              />
             );
           })}
         </ScrollView>
@@ -236,7 +218,7 @@ export default function CoursesScreen() {
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0B6FAD']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
         }
       >
         {isLoading ? (
@@ -251,20 +233,19 @@ export default function CoursesScreen() {
         ) : (
           <>
             {!user ? (
-              <View style={[styles.guestBanner, { backgroundColor: colors.accent, borderColor: colors.border }]}>
+              <View style={[styles.guestBanner, { backgroundColor: colors.mint, borderColor: colors.outline }]}>
                 <View style={styles.guestBannerHeader}>
-                  <Ionicons name="information-circle" size={18} color={colors.accentForeground} />
+                  <Ionicons name="information-circle" size={18} color={colors.mintInk} />
                   <Text style={[styles.guestBannerTitle, { color: colors.foreground }]}>Sign in to track progress</Text>
                 </View>
                 <Text style={[styles.guestBannerText, { color: colors.mutedForeground }]}>
                   Log in to see your enrolled courses, certificates, and continue learning where you left off.
                 </Text>
-                <Pressable
-                  style={[styles.guestBtn, { backgroundColor: "#0B6FAD" }]}
+                <MFButton
+                  title="Sign in"
                   onPress={() => router.push("/(auth)/login")}
-                >
-                  <Text style={styles.guestBtnText}>Sign In</Text>
-                </Pressable>
+                  style={{ alignSelf: "flex-start", marginTop: 4 }}
+                />
               </View>
             ) : totalEnrolled === 0 && loadError ? (
               // A failed request is not "no enrolled courses".
@@ -275,10 +256,10 @@ export default function CoursesScreen() {
                 retrying={refreshing}
               />
             ) : totalEnrolled === 0 ? (
-              <View style={[styles.emptyEnrolledCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.emptyEnrolledCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
                 <Ionicons name="book" size={32} color={colors.mutedForeground} style={{ opacity: 0.5, marginBottom: 8 }} />
                 <Text style={[styles.emptyEnrolledText, { color: colors.mutedForeground }]}>
-                  No enrolled courses yet. Choose a course from "Explore Courses" below to start learning!
+                  No courses yet. Pick one below to start learning.
                 </Text>
               </View>
             ) : (
@@ -405,7 +386,7 @@ export default function CoursesScreen() {
             {filteredBrowseCourses.length > 0 && (
               <View style={[styles.browseSection, { marginTop: 24 }]}>
                 <Text style={[styles.browseTitle, { color: colors.foreground }]}>
-                  {user ? "Explore More Courses" : "Explore Courses"}
+                  {user ? "More courses" : "All courses"}
                 </Text>
                 <View style={styles.gridContainer}>
                   {filteredBrowseCourses.map((course) => (
@@ -444,15 +425,10 @@ const styles = StyleSheet.create({
   cartBtn: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-    borderWidth: 1,
+    borderWidth: 2,
   },
   scroll: {
     paddingTop: 16,
@@ -507,8 +483,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginVertical: 10,
     padding: 24,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 20,
+    borderWidth: 2,
     borderStyle: "dashed",
     alignItems: "center",
     justifyContent: "center",
@@ -531,7 +507,7 @@ const styles = StyleSheet.create({
   gridContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     justifyContent: "space-between",
     rowGap: 16,
   },
@@ -539,8 +515,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginVertical: 12,
     padding: 18,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 20,
+    borderWidth: 2,
     gap: 8,
   },
   guestBannerHeader: {
