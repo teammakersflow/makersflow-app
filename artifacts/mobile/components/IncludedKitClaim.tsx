@@ -34,6 +34,7 @@ import {
 } from "@/lib/includedKitClaim";
 import { validateCheckoutParams } from "@/lib/razorpayCheckout";
 import { RazorpayWebView, type RazorpayPaymentParams } from "@/components/RazorpayWebView";
+import { MFButton } from "@/components/mf";
 import { claimIncludedKit, fetchMyKitClaims, verifyKitPayment } from "@/services/includedKitService";
 
 type SavedAddress = {
@@ -188,22 +189,17 @@ function IncludedKitClaimEnabled({ courseId }: { courseId: string }) {
   if (!user?.id || !claim) return null;
 
   const view = claimView(claim);
-  const box = (bg: string, border: string) => ({
+  // Redesign: theme tints so the box works in light and dark mode.
+  const box = (tint: "sprout" | "butter" | "cloud") => ({
     marginTop: 4,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: border,
-    backgroundColor: bg,
-    gap: 8,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: tint === "cloud" ? colors.line : colors.outline,
+    backgroundColor: colors[tint],
+    gap: 10,
   });
-  const primaryBtn = (disabled: boolean) => ({
-    backgroundColor: "#0B6FAD",
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: "center" as const,
-    opacity: disabled ? 0.5 : 1,
-  });
+  const ink = (tint: "sprout" | "butter") => colors[`${tint}Ink` as const];
 
   const paymentModal = (
     <RazorpayWebView
@@ -224,10 +220,10 @@ function IncludedKitClaimEnabled({ courseId }: { courseId: string }) {
 
   if (view.kind === "fulfilled") {
     return (
-      <View style={box("#DCFCE7", "#86EFAC")}>
-        <Text style={{ color: "#166534", fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Kit ordered ✓</Text>
-        <Pressable onPress={() => router.push("/store/orders")} accessibilityRole="link">
-          <Text style={{ color: "#166534", textDecorationLine: "underline", fontSize: 13 }}>Track it in My Orders</Text>
+      <View style={box("sprout")}>
+        <Text style={{ color: ink("sprout"), fontFamily: "Fredoka_600SemiBold", fontSize: 15 }}>Kit ordered ✓</Text>
+        <Pressable onPress={() => router.push("/store/orders")} accessibilityRole="link" hitSlop={6}>
+          <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Track it in My Orders →</Text>
         </Pressable>
       </View>
     );
@@ -235,19 +231,20 @@ function IncludedKitClaimEnabled({ courseId }: { courseId: string }) {
 
   if (view.kind === "processing") {
     return (
-      <View style={box("#FEF3C7", "#FCD34D")}>
-        <Text style={{ color: "#92400E", fontSize: 13 }}>{KIT_MESSAGES.processing}</Text>
+      <View style={[box("butter"), { flexDirection: "row", alignItems: "center" }]}>
+        <Ionicons name="time-outline" size={18} color={ink("butter")} />
+        <Text style={{ color: ink("butter"), fontFamily: "Inter_600SemiBold", fontSize: 13, flex: 1 }}>{KIT_MESSAGES.processing}</Text>
       </View>
     );
   }
 
   const addressPicker = (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Ship your kit to</Text>
+      <Text style={{ color: colors.foreground, fontFamily: "Fredoka_600SemiBold", fontSize: 15 }}>Ship your kit to</Text>
       {addressesLoading ? (
-        <ActivityIndicator color="#0B6FAD" />
+        <ActivityIndicator color={colors.teal} />
       ) : addresses.length === 0 ? (
-        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>
+        <Text style={{ color: colors.slate, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18 }}>
           No saved addresses yet. Add a delivery address in the Store checkout, then come back here.
         </Text>
       ) : (
@@ -258,23 +255,28 @@ function IncludedKitClaimEnabled({ courseId }: { courseId: string }) {
               key={a.id}
               onPress={() => setSelectedId(a.id)}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, checked: selected }}
               style={{
                 flexDirection: "row",
-                gap: 8,
-                padding: 10,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: selected ? "#0B6FAD" : colors.border,
+                gap: 10,
+                padding: 12,
+                borderRadius: 14,
+                borderWidth: 2,
+                borderColor: selected ? colors.outline : colors.line,
+                backgroundColor: selected ? colors.mint : colors.card,
               }}
             >
-              <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={18} color="#0B6FAD" />
+              <Ionicons
+                name={selected ? "checkmark-circle" : "ellipse-outline"}
+                size={20}
+                color={selected ? colors.mintInk : colors.slate}
+              />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.foreground, fontSize: 13, fontFamily: "Inter_600SemiBold" }}>
+                <Text style={{ color: colors.foreground, fontSize: 14, fontFamily: "Inter_600SemiBold" }}>
                   {a.full_name ?? "Address"}
                   {a.is_default ? " (default)" : ""}
                 </Text>
-                <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>
+                <Text style={{ color: colors.slate, fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 }}>
                   {[a.address_line1, a.address_line2, a.city, a.state, a.postal_code].filter(Boolean).join(", ")}
                 </Text>
               </View>
@@ -287,19 +289,23 @@ function IncludedKitClaimEnabled({ courseId }: { courseId: string }) {
 
   if (view.kind === "payment_due") {
     const needsAddress = !view.addressId;
+    const off = busy || (needsAddress && pickingAddress && !selectedId);
     return (
-      <View style={box("#FEF3C7", "#FCD34D")}>
-        <Text style={{ color: "#92400E", fontSize: 13 }}>Your kit order is waiting for the shipping payment.</Text>
-        {needsAddress && pickingAddress && addressPicker}
-        <Pressable
-          style={primaryBtn(busy || (needsAddress && pickingAddress && !selectedId))}
-          disabled={busy || (needsAddress && pickingAddress && !selectedId)}
-          onPress={() => (needsAddress && !pickingAddress ? setPickingAddress(true) : void confirm())}
-        >
-          <Text style={{ color: "#FFF", fontFamily: "Inter_600SemiBold" }}>
-            {busy ? "Opening payment…" : "Complete shipping payment"}
+      <View style={box("butter")}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Ionicons name="time-outline" size={18} color={ink("butter")} />
+          <Text style={{ color: ink("butter"), fontFamily: "Inter_600SemiBold", fontSize: 13, flex: 1 }}>
+            Your kit order is waiting for the shipping payment.
           </Text>
-        </Pressable>
+        </View>
+        {needsAddress && pickingAddress && addressPicker}
+        <MFButton
+          title={busy ? "Opening payment…" : "Complete shipping payment"}
+          variant="primary"
+          fullWidth
+          disabled={off}
+          onPress={() => (needsAddress && !pickingAddress ? setPickingAddress(true) : void confirm())}
+        />
         {paymentModal}
       </View>
     );
@@ -308,19 +314,27 @@ function IncludedKitClaimEnabled({ courseId }: { courseId: string }) {
   // view.kind === "claim"
   if (!pickingAddress) {
     return (
-      <Pressable style={primaryBtn(false)} onPress={() => setPickingAddress(true)}>
-        <Text style={{ color: "#FFF", fontFamily: "Inter_600SemiBold" }}>Claim your free kit</Text>
-      </Pressable>
+      <MFButton
+        title="Claim your free kit"
+        variant="primary"
+        fullWidth
+        icon={<Ionicons name="gift-outline" size={18} color={colors.onOrange} />}
+        onPress={() => setPickingAddress(true)}
+      />
     );
   }
 
   return (
-    <View style={box(colors.background, colors.border)}>
+    <View style={box("cloud")}>
       {addressPicker}
-      <Pressable style={primaryBtn(busy || !selectedId)} disabled={busy || !selectedId} onPress={() => void confirm()}>
-        <Text style={{ color: "#FFF", fontFamily: "Inter_600SemiBold" }}>{busy ? "Confirming…" : "Confirm & order kit"}</Text>
-      </Pressable>
-      <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>
+      <MFButton
+        title={busy ? "Confirming…" : "Confirm & order kit"}
+        variant="primary"
+        fullWidth
+        disabled={busy || !selectedId}
+        onPress={() => void confirm()}
+      />
+      <Text style={{ color: colors.slate, fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 }}>
         The kit is free. If shipping has a charge, you'll be asked to pay it next.
       </Text>
       {paymentModal}
