@@ -9,23 +9,28 @@ interface BadgeProps {
   variant?: BadgeVariant;
 }
 
+/**
+ * Small status label. Redesign: same look as the `Chip` in components/mf,
+ * using the shared tints so it follows light and dark mode
+ * (primary = ice, success = sprout, warning = butter, error = peach).
+ */
 export function Badge({ label, variant = "primary" }: BadgeProps) {
   const colors = useColors();
 
   const bgMap: Record<BadgeVariant, string> = {
-    primary: colors.accent,
-    success: "#DCFCE7",
-    warning: "#FEF3C7",
-    error: "#FEE2E2",
-    muted: colors.muted,
+    primary: colors.ice,
+    success: colors.sprout,
+    warning: colors.butter,
+    error: colors.peach,
+    muted: colors.cloud,
   };
 
   const colorMap: Record<BadgeVariant, string> = {
-    primary: colors.primary,
-    success: "#16A34A",
-    warning: "#D97706",
-    error: "#DC2626",
-    muted: colors.mutedForeground,
+    primary: colors.iceInk,
+    success: colors.sproutInk,
+    warning: colors.butterInk,
+    error: colors.peachInk,
+    muted: colors.slate,
   };
 
   return (
@@ -39,11 +44,11 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 20,
+    borderRadius: 999,
     alignSelf: "flex-start",
   },
   label: {
-    fontSize: 11,
-    fontWeight: "600",
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
   },
 });
