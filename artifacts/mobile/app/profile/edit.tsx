@@ -1,4 +1,4 @@
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -16,11 +16,11 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useNetwork } from "@/context/NetworkContext";
-import { TEXT_STYLES } from "@/constants/typography";
+import { ScreenHeader } from "@/components/ScreenHeader";
+import { MFButton } from "@/components/mf";
 import { getAvatarSource } from "@/constants/avatars";
 import { AvatarPickerModal } from "@/components/AvatarPickerModal";
 
@@ -38,7 +38,6 @@ export default function EditProfileScreen() {
   const [pickerModalVisible, setPickerModalVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   async function handleSave() {
     if (!user?.id) return;
@@ -74,7 +73,7 @@ export default function EditProfileScreen() {
       Alert.alert(
         "Save Failed",
         result.error?.toLowerCase().includes("network") || result.error?.toLowerCase().includes("fetch")
-          ? "You're offline — changes will sync when reconnected."
+          ? "Your changes weren't saved. Check your connection and try again."
           : (result.error || "Failed to update profile.")
       );
     }
@@ -88,52 +87,67 @@ export default function EditProfileScreen() {
     .slice(0, 2);
 
   const avatarSource = getAvatarSource(avatarUri);
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)/profile");
+    }
+  };
+  const removeColor = colors.isDark ? colors.orange : colors.destructive;
+
+  const fieldBox = (key: string) => [
+    styles.inputWrapper,
+    {
+      backgroundColor: colors.card,
+      borderColor: focusedField === key ? colors.foreground : colors.line,
+    },
+  ];
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-          <Pressable onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/(tabs)/profile");
-            }
-          }}>
-            <Feather name="x" size={22} color={colors.foreground} />
-          </Pressable>
-          <Text style={[styles.headerTitle, TEXT_STYLES.pageTitle, { color: colors.foreground, fontSize: 18 }]}>Edit Profile</Text>
-          <View style={{ width: 22 }} />
-        </View>
+        <ScreenHeader title="Edit profile" onBack={goBack} />
 
         <ScrollView
-          contentContainerStyle={{ padding: 24, gap: 16, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
+          contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {/* Avatar */}
-          <View style={styles.avatarSection}>
-            <Pressable onPress={() => setPickerModalVisible(true)} style={styles.avatarPressable}>
+          <View style={[styles.avatarSection, { backgroundColor: colors.mint, borderColor: colors.outline }]}>
+            <Pressable
+              onPress={() => setPickerModalVisible(true)}
+              style={styles.avatarPressable}
+              accessibilityRole="button"
+              accessibilityLabel="Choose avatar"
+            >
               {avatarSource ? (
-                <Image source={avatarSource} style={styles.avatarImage} />
+                <Image source={avatarSource} style={[styles.avatarImage, { borderColor: colors.outline, backgroundColor: colors.card }]} />
               ) : (
-                <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.initials, TEXT_STYLES.pageTitle, { color: "#FFF", fontSize: 36 }]}>{initials || "S"}</Text>
+                <View style={[styles.avatar, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+                  <Text style={[styles.initials, { color: colors.foreground }]}>{initials || "S"}</Text>
                 </View>
               )}
-              <View style={[styles.editBadge, { backgroundColor: colors.primary }]}>
-                <Ionicons name="pencil" size={15} color="#FFF" />
+              <View style={[styles.editBadge, { backgroundColor: colors.orange, borderColor: colors.outline }]}>
+                <Ionicons name="pencil" size={14} color={colors.onOrange} />
               </View>
             </Pressable>
-            <View style={{ flexDirection: "row", gap: 20 }}>
-              <Pressable onPress={() => setPickerModalVisible(true)}>
-                <Text style={[styles.changePhotoText, TEXT_STYLES.label, { color: colors.primary }]}>
-                  Choose Avatar
-                </Text>
-              </Pressable>
+            <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+              <MFButton
+                title="Choose avatar"
+                variant="secondary"
+                onPress={() => setPickerModalVisible(true)}
+              />
               {avatarUri ? (
-                <Pressable onPress={() => setAvatarUri("")}>
-                  <Text style={[styles.changePhotoText, TEXT_STYLES.label, { color: "#DC2626" }]}>Remove Avatar</Text>
+                <Pressable
+                  onPress={() => setAvatarUri("")}
+                  style={({ pressed }) => [styles.removeBtn, pressed && { backgroundColor: colors.card }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove avatar"
+                >
+                  <Ionicons name="trash-outline" size={15} color={removeColor} />
+                  <Text style={[styles.removeText, { color: removeColor }]}>Remove</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -141,29 +155,28 @@ export default function EditProfileScreen() {
 
           {/* Email (Read-only) */}
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, TEXT_STYLES.label, { color: colors.foreground }]}>Email</Text>
-            <View style={[styles.inputWrapper, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Ionicons name="mail" size={16} color={colors.mutedForeground} />
-              <Text style={[styles.disabledText, TEXT_STYLES.description, { color: colors.mutedForeground }]}>{user?.email}</Text>
+            <Text style={[styles.label, { color: colors.foreground }]}>Email</Text>
+            <View style={[styles.inputWrapper, { backgroundColor: colors.cloud, borderColor: colors.line }]}>
+              <Ionicons name="mail-outline" size={16} color={colors.slate} />
+              <Text style={[styles.disabledText, { color: colors.slate }]}>{user?.email}</Text>
+              <Ionicons name="lock-closed-outline" size={14} color={colors.slate} />
             </View>
+            <Text style={[styles.helper, { color: colors.slate }]}>Your sign-in email can't be changed here.</Text>
           </View>
 
           {/* Phone Number */}
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, TEXT_STYLES.label, { color: colors.foreground }]}>Phone Number</Text>
-            <View style={[styles.inputWrapper, {
-              backgroundColor: colors.card,
-              borderColor: focusedField === "phone" ? colors.primary : colors.border,
-              borderWidth: focusedField === "phone" ? 1.5 : 1
-            }]}>
-              <Ionicons name="call" size={16} color={colors.mutedForeground} />
+            <Text style={[styles.label, { color: colors.foreground }]}>Phone Number</Text>
+            <View style={fieldBox("phone")}>
+              <Ionicons name="call-outline" size={16} color={colors.slate} />
               <TextInput
-                style={[styles.input, TEXT_STYLES.description, { color: colors.foreground }]}
+                style={[styles.input, { color: colors.foreground }]}
                 value={phone}
                 onChangeText={setPhone}
                 placeholder="+91 98765 43210"
-                placeholderTextColor={colors.mutedForeground}
+                placeholderTextColor={colors.slate}
                 keyboardType="phone-pad"
+                accessibilityLabel="Phone number"
                 onFocus={() => setFocusedField("phone")}
                 onBlur={() => setFocusedField(null)}
               />
@@ -171,25 +184,22 @@ export default function EditProfileScreen() {
           </View>
 
           {[
-            { label: "Full Name", key: "name", value: name, setter: setName, placeholder: "Your full name", keyboard: "default" as const, icon: "person" },
-            { label: "Grade / Class", key: "grade", value: grade, setter: setGrade, placeholder: "e.g. Class 10", keyboard: "default" as const, icon: "book" },
-            { label: "School / Institution", key: "school", value: school, setter: setSchool, placeholder: "Your school name", keyboard: "default" as const, icon: "home" },
+            { label: "Full Name", key: "name", value: name, setter: setName, placeholder: "Your full name", keyboard: "default" as const, icon: "person-outline" },
+            { label: "Grade / Class", key: "grade", value: grade, setter: setGrade, placeholder: "e.g. Class 10", keyboard: "default" as const, icon: "book-outline" },
+            { label: "School / Institution", key: "school", value: school, setter: setSchool, placeholder: "Your school name", keyboard: "default" as const, icon: "school-outline" },
           ].map((field) => (
             <View key={field.label} style={styles.fieldGroup}>
-              <Text style={[styles.label, TEXT_STYLES.label, { color: colors.foreground }]}>{field.label}</Text>
-              <View style={[styles.inputWrapper, {
-                backgroundColor: colors.card,
-                borderColor: focusedField === field.key ? colors.primary : colors.border,
-                borderWidth: focusedField === field.key ? 1.5 : 1
-              }]}>
-                <Ionicons name={field.icon as any} size={16} color={colors.mutedForeground} />
+              <Text style={[styles.label, { color: colors.foreground }]}>{field.label}</Text>
+              <View style={fieldBox(field.key)}>
+                <Ionicons name={field.icon as any} size={16} color={colors.slate} />
                 <TextInput
-                  style={[styles.input, TEXT_STYLES.description, { color: colors.foreground }]}
+                  style={[styles.input, { color: colors.foreground }]}
                   value={field.value}
                   onChangeText={field.setter}
                   placeholder={field.placeholder}
-                  placeholderTextColor={colors.mutedForeground}
+                  placeholderTextColor={colors.slate}
                   keyboardType={field.keyboard}
+                  accessibilityLabel={field.label}
                   onFocus={() => setFocusedField(field.key)}
                   onBlur={() => setFocusedField(null)}
                 />
@@ -197,42 +207,10 @@ export default function EditProfileScreen() {
             </View>
           ))}
 
-          {/* Save Changes gradient CTA */}
-          <LinearGradient
-            colors={[colors.gradientStart || "#0B6FAD", colors.gradientEnd || "#17E5D3"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.saveBtnGradient}
-          >
-            <Pressable
-              style={({ pressed }) => [styles.saveBtn, { opacity: pressed ? 0.9 : 1 }]}
-              onPress={handleSave}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#FFF" />
-              ) : (
-                <Text style={[styles.saveBtnText, TEXT_STYLES.button, { color: "#FFF" }]}>Save Changes</Text>
-              )}
-            </Pressable>
-          </LinearGradient>
-
-          {/* Cancel ghost button */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.cancelBtn,
-              { borderColor: colors.primary, opacity: pressed ? 0.9 : 1 }
-            ]}
-            onPress={() => {
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.replace("/(tabs)/profile");
-              }
-            }}
-          >
-            <Text style={[styles.cancelBtnText, TEXT_STYLES.button, { color: colors.primary }]}>Cancel</Text>
-          </Pressable>
+          <View style={{ gap: 12, marginTop: 8 }}>
+            <MFButton title="Save Changes" variant="primary" fullWidth loading={loading} onPress={handleSave} />
+            <MFButton title="Cancel" variant="secondary" fullWidth onPress={goBack} disabled={loading} />
+          </View>
         </ScrollView>
         <AvatarPickerModal
           visible={pickerModalVisible}
@@ -247,22 +225,13 @@ export default function EditProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18, fontWeight: "700" },
-  saveText: { fontSize: 16, fontWeight: "700" },
-  avatarSection: { alignItems: "center", gap: 8, marginBottom: 24 },
+  avatarSection: { alignItems: "center", gap: 14, padding: 20, borderRadius: 22, borderWidth: 2, marginBottom: 8 },
   avatarPressable: { position: "relative" },
   avatar: {
     width: 100,
     height: 100,
     borderRadius: 50,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -270,8 +239,9 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
+    borderWidth: 2,
   },
-  initials: { fontSize: 36, fontWeight: "800", color: "#FFF" },
+  initials: { fontSize: 36, fontFamily: "Fredoka_700Bold" },
   editBadge: {
     position: "absolute",
     bottom: 0,
@@ -281,27 +251,22 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#FFF",
+    borderWidth: 2,
   },
-  changePhotoText: { fontSize: 14, fontWeight: "600", marginTop: 4 },
-  disabledText: { flex: 1, fontSize: 15 },
-  email: { fontSize: 14 },
+  removeBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, minHeight: 48, borderRadius: 999 },
+  removeText: { fontSize: 15, fontFamily: "Fredoka_600SemiBold" },
+  disabledText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  helper: { fontSize: 12, fontFamily: "Inter_400Regular" },
   fieldGroup: { gap: 6 },
-  label: { fontSize: 14, fontWeight: "600" },
+  label: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   inputWrapper: {
     borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: 2,
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingVertical: Platform.OS === "web" ? 14 : 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
-  input: { flex: 1, fontSize: 15 },
-  saveBtnGradient: { height: 48, borderRadius: 24, overflow: "hidden", marginTop: 16 },
-  saveBtn: { height: 48, alignItems: "center", justifyContent: "center", width: "100%" },
-  saveBtnText: { fontSize: 15, fontWeight: "700", color: "#FFF" },
-  cancelBtn: { height: 48, borderRadius: 24, borderWidth: 1.5, alignItems: "center", justifyContent: "center", marginTop: 12, backgroundColor: "#FFFFFF" },
-  cancelBtnText: { fontSize: 15, fontWeight: "700" },
+  input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null) },
 });
