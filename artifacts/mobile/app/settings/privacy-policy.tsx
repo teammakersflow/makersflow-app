@@ -18,7 +18,7 @@ export default function PrivacyPolicyScreen() {
         contentContainerStyle={{ padding: 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.lastUpdated, { color: colors.slate }]}>Last updated: January 2025</Text>
+        <Text style={[styles.lastUpdated, { color: colors.slate }]}>Last updated: December 2026</Text>
 
         <Text style={[styles.body, { color: colors.foreground }]}>
           MakersFlow ("we", "us", or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile learning management system application.
@@ -32,7 +32,7 @@ export default function PrivacyPolicyScreen() {
         </Text>
         <Text style={[styles.bulletItem, { color: colors.foreground }]}>• Full name</Text>
         <Text style={[styles.bulletItem, { color: colors.foreground }]}>• Email address</Text>
-        <Text style={[styles.bulletItem, { color: colors.foreground }]}>• Phone number (if you sign up using phone OTP)</Text>
+        <Text style={[styles.bulletItem, { color: colors.foreground }]}>• Phone number</Text>
         <Text style={[styles.bulletItem, { color: colors.foreground }]}>• Grade/Class level</Text>
         <Text style={[styles.bulletItem, { color: colors.foreground }]}>• School or institution name</Text>
 
