@@ -150,7 +150,7 @@ function RootLayoutNav() {
   // M-31: if fonts fail to load, continue with system fonts instead of
   // staying on a blank view forever (the splash is already hidden on fontError).
   if ((!fontsLoaded && !fontError) || hasEverLoaded === null) {
-    return <View style={{ flex: 1, backgroundColor: '#F4FAFD' }}>{alertModal}</View>;
+    return <View style={{ flex: 1, backgroundColor: colors.background }}>{alertModal}</View>;
   }
 
   // Level 1: startup failure condition
@@ -259,10 +259,11 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
 
   if (!visible) return null;
 
-  // Decide icon type
+  // Decide icon type. Redesign: tinted circles from the shared palette
+  // (ice = info, peach = problem, sprout = success, destructive = delete).
   let iconName: any = "information-circle-outline";
-  let iconColor = "#0B6FAD";
-  let iconBg = "#DCF7F4";
+  let iconColor = colors.iceInk;
+  let iconBg = colors.ice;
 
   const lowerTitle = title.toLowerCase();
   const lowerMsg = (message ?? "").toLowerCase();
@@ -276,8 +277,8 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
     lowerMsg.includes("invalid")
   ) {
     iconName = "alert-circle-outline";
-    iconColor = "#EF4444";
-    iconBg = "#FEE2E2";
+    iconColor = colors.peachInk;
+    iconBg = colors.peach;
   } else if (
     lowerTitle.includes("success") || 
     lowerTitle.includes("complete") || 
@@ -287,16 +288,16 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
     lowerMsg.includes("success")
   ) {
     iconName = "checkmark-circle-outline";
-    iconColor = "#10B981";
-    iconBg = "#D1FAE5";
+    iconColor = colors.sproutInk;
+    iconBg = colors.sprout;
   } else if (
     lowerTitle.includes("clear") || 
     lowerTitle.includes("delete") || 
     lowerTitle.includes("remove")
   ) {
     iconName = "trash-outline";
-    iconColor = "#EF4444";
-    iconBg = "#FEE2E2";
+    iconColor = colors.peachInk;
+    iconBg = colors.peach;
   }
 
   // Parse buttons
@@ -314,65 +315,88 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
       onRequestClose={onClose}
     >
       <View style={alertStyles.alertOverlay}>
-        <View style={[alertStyles.alertModal, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          {/* Header Icon */}
-          <View style={[alertStyles.alertIconCircle, { backgroundColor: iconBg }]}>
-            <Ionicons name={iconName} size={32} color={iconColor} />
-          </View>
+        <View style={alertStyles.alertCardWrap} accessibilityRole="alert">
+          {/* Solid offset shadow, drawn as a shape so it matches on Android and iOS */}
+          <View
+            pointerEvents="none"
+            style={[alertStyles.alertCardShadow, { backgroundColor: colors.outline }]}
+          />
+          <View style={[alertStyles.alertModal, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+            {/* Header Icon */}
+            <View style={[alertStyles.alertIconCircle, { backgroundColor: iconBg, borderColor: colors.outline }]}>
+              <Ionicons name={iconName} size={30} color={iconColor} />
+            </View>
 
-          {/* Texts */}
-          <Text style={[alertStyles.alertTitle, { color: colors.foreground }]}>{title}</Text>
-          {message ? (
-            <Text style={[alertStyles.alertMessage, { color: colors.mutedForeground }]}>{message}</Text>
-          ) : null}
+            {/* Texts */}
+            <Text style={[alertStyles.alertTitle, { color: colors.foreground }]} accessibilityRole="header">
+              {title}
+            </Text>
+            {message ? (
+              <Text style={[alertStyles.alertMessage, { color: colors.slate }]}>{message}</Text>
+            ) : null}
 
-          {/* Action Buttons Row */}
-          <View style={[alertStyles.alertBtnRow, { flexDirection: alertButtons.length > 2 ? "column" : "row" }]}>
-            {alertButtons.map((btn, index) => {
-              // L-17: a button without text must not crash the app.
-              const label = String(btn?.text ?? "OK");
-              const lower = label.toLowerCase();
-              const isDestructive = btn.style === "destructive" || lower.includes("delete") || lower.includes("clear") || lower.includes("remove");
-              const isCancel = btn.style === "cancel" || lower.includes("cancel");
+            {/* Action Buttons Row */}
+            <View style={[alertStyles.alertBtnRow, { flexDirection: alertButtons.length > 2 ? "column" : "row" }]}>
+              {alertButtons.map((btn, index) => {
+                // L-17: a button without text must not crash the app.
+                const label = String(btn?.text ?? "OK");
+                const lower = label.toLowerCase();
+                const isDestructive = btn.style === "destructive" || lower.includes("delete") || lower.includes("clear") || lower.includes("remove");
+                const isCancel = btn.style === "cancel" || lower.includes("cancel");
 
-              let btnBgColor = "#0B6FAD";
-              let btnTextColor = "#FFF";
-              let btnBorderColor = "transparent";
-              let btnBorderWidth = 0;
+                // Main action: orange. Delete-type: destructive red-orange. Cancel: outlined.
+                let btnBgColor = colors.orange;
+                let btnTextColor = colors.onOrange;
+                if (isDestructive) {
+                  btnBgColor = colors.destructive;
+                  btnTextColor = colors.destructiveForeground;
+                } else if (isCancel) {
+                  btnBgColor = colors.card;
+                  btnTextColor = colors.foreground;
+                }
+                const hasShadow = !isCancel;
 
-              if (isDestructive) {
-                btnBgColor = "#EF4444";
-              } else if (isCancel) {
-                btnBgColor = colors.card;
-                btnTextColor = colors.mutedForeground;
-                btnBorderColor = colors.border;
-                btnBorderWidth = 1.5;
-              }
-
-              return (
-                <Pressable
-                  key={index}
-                  style={({ pressed }) => [
-                    alertStyles.alertBtn,
-                    {
-                      backgroundColor: btnBgColor,
-                      borderColor: btnBorderColor,
-                      borderWidth: btnBorderWidth,
-                      flex: alertButtons.length > 2 ? undefined : 1,
-                      transform: [{ scale: pressed ? 0.96 : 1 }],
-                    }
-                  ]}
-                  onPress={() => {
-                    onClose();
-                    if (btn.onPress) {
-                      btn.onPress();
-                    }
-                  }}
-                >
-                  <Text style={[alertStyles.alertBtnText, { color: btnTextColor }]}>{label}</Text>
-                </Pressable>
-              );
-            })}
+                return (
+                  <Pressable
+                    key={index}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    style={{ flex: alertButtons.length > 2 ? undefined : 1 }}
+                    onPress={() => {
+                      onClose();
+                      if (btn.onPress) {
+                        btn.onPress();
+                      }
+                    }}
+                  >
+                    {({ pressed }) => (
+                      <View style={{ marginRight: hasShadow ? 3 : 0, marginBottom: hasShadow ? 3 : 0 }}>
+                        {hasShadow && !pressed && (
+                          <View
+                            pointerEvents="none"
+                            style={[alertStyles.alertBtnShadow, { backgroundColor: colors.outline }]}
+                          />
+                        )}
+                        <View
+                          style={[
+                            alertStyles.alertBtn,
+                            {
+                              backgroundColor: pressed && isCancel ? colors.cloud : btnBgColor,
+                              borderColor: colors.outline,
+                            },
+                            hasShadow && pressed && { transform: [{ translateX: 3 }, { translateY: 3 }] },
+                          ]}
+                        >
+                          <Text style={[alertStyles.alertBtnText, { color: btnTextColor }]} numberOfLines={1}>
+                            {label}
+                          </Text>
+                        </View>
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         </View>
       </View>
@@ -383,58 +407,77 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
 const alertStyles = StyleSheet.create({
   alertOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
   },
+  alertCardWrap: {
+    width: "100%",
+    maxWidth: 340,
+    marginRight: 5,
+    marginBottom: 5,
+  },
+  alertCardShadow: {
+    position: "absolute",
+    top: 5,
+    left: 5,
+    right: -5,
+    bottom: -5,
+    borderRadius: 24,
+  },
   alertModal: {
     width: "100%",
-    maxWidth: 320,
     borderRadius: 24,
-    borderWidth: 1.5,
+    borderWidth: 2,
     padding: 24,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 15,
-    elevation: 10,
   },
   alertIconCircle: {
     width: 64,
     height: 64,
     borderRadius: 32,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 14,
   },
   alertTitle: {
-    fontSize: 18,
+    fontSize: 20,
+    lineHeight: 26,
     fontFamily: "Fredoka_700Bold",
     textAlign: "center",
-    marginBottom: 10,
+    marginBottom: 8,
   },
   alertMessage: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Inter_400Regular",
-    lineHeight: 20,
+    lineHeight: 22,
     textAlign: "center",
-    marginBottom: 24,
+    marginBottom: 22,
   },
   alertBtnRow: {
     width: "100%",
-    gap: 12,
+    gap: 10,
+  },
+  alertBtnShadow: {
+    position: "absolute",
+    top: 3,
+    left: 3,
+    right: -3,
+    bottom: -3,
+    borderRadius: 999,
   },
   alertBtn: {
-    height: 44,
-    borderRadius: 22,
+    minHeight: 46,
+    borderRadius: 999,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
   },
   alertBtnText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Fredoka_600SemiBold",
   },
 });
