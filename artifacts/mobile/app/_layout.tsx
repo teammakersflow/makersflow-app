@@ -305,6 +305,8 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
   if (!alertButtons || alertButtons.length === 0) {
     alertButtons = [{ text: "OK", onPress: () => {} }];
   }
+  const longestLabel = Math.max(...alertButtons.map((b) => String(b?.text ?? "OK").length));
+  const stackAlertButtons = alertButtons.length > 2 || (alertButtons.length === 2 && longestLabel > 10);
 
   return (
     <Modal
@@ -335,8 +337,8 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
               <Text style={[alertStyles.alertMessage, { color: colors.slate }]}>{message}</Text>
             ) : null}
 
-            {/* Action Buttons Row */}
-            <View style={[alertStyles.alertBtnRow, { flexDirection: alertButtons.length > 2 ? "column" : "row" }]}>
+            {/* Action Buttons Row: stacked when there are 3+ buttons or the two labels are too long to fit side by side */}
+            <View style={[alertStyles.alertBtnRow, { flexDirection: stackAlertButtons ? "column" : "row" }]}>
               {alertButtons.map((btn, index) => {
                 // L-17: a button without text must not crash the app.
                 const label = String(btn?.text ?? "OK");
@@ -361,7 +363,7 @@ function CustomAlertModal({ visible, title, message, buttons, onClose }: CustomA
                     key={index}
                     accessibilityRole="button"
                     accessibilityLabel={label}
-                    style={{ flex: alertButtons.length > 2 ? undefined : 1 }}
+                    style={{ flex: stackAlertButtons ? undefined : 1 }}
                     onPress={() => {
                       onClose();
                       if (btn.onPress) {

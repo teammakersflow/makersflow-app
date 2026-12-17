@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 20,
-    backgroundColor: "#0B6FAD",
+    backgroundColor: "#51E4DE",
   },
   dotInactive: {
     width: 7,
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     height: 48,
   },
   thumbnailCardActive: {
-    borderColor: "#0B6FAD",
+    borderColor: "#51E4DE",
   },
   thumbnailImage: {
     width: "100%",
