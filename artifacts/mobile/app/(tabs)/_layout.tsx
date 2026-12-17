@@ -74,8 +74,8 @@ function TabLayout() {
   }, [user?.id, addReconnectListener]);
 
   // Redesign: the website's phone bar (components/MFTabBar). Home, Courses,
-  // Kits and Me are in the bar; Search, Progress and News stay as routes but
-  // are hidden (Search opens from the screen headers). The bar floats above
+  // Search, Kits and Me are in the bar; Progress and News stay as routes but
+  // are hidden. The bar floats above
   // the screens, which already leave ~100px of bottom padding for it.
   return (
     <Tabs
@@ -114,8 +114,11 @@ function TabLayout() {
           tabBarAccessibilityLabel: hasUnread ? "Me tab, new notifications" : "Me tab",
         }}
       />
+      <Tabs.Screen
+        name="search"
+        options={{ title: "Search", tabBarAccessibilityLabel: "Search tab" }}
+      />
       {/* Routes kept, hidden from the bar */}
-      <Tabs.Screen name="search" options={{ href: null }} />
       <Tabs.Screen name="progress" options={{ href: null }} />
       <Tabs.Screen name="news" options={{ href: null }} />
     </Tabs>
