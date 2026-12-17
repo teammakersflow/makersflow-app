@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   },
   quantityText: {
     fontSize: 15,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     minWidth: 20,
     textAlign: "center",
   },
