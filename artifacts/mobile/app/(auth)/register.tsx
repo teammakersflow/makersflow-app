@@ -80,9 +80,9 @@ export default function RegisterScreen() {
 
   const strength = getPasswordStrength(password);
   const getStrengthColor = () => {
-    if (strength <= 1) return "#EF4444";
-    if (strength === 2) return "#F59E0B";
-    return "#17E5D3";
+    if (strength <= 1) return colors.peachInk;
+    if (strength === 2) return colors.butterInk;
+    return colors.sproutInk;
   };
 
   const setProfileAvatar = async (_userId?: string) => {
@@ -419,7 +419,7 @@ export default function RegisterScreen() {
         >
           <View style={styles.verifyContainer}>
             <View style={[styles.verifyIconWrap, { backgroundColor: colors.accent }]}>
-              <Ionicons name="mail-unread" size={40} color="#0B6FAD" />
+              <Ionicons name="mail-unread" size={40} color={colors.primary} />
             </View>
             <Text style={[styles.verifyTitle, { color: colors.foreground }]}>Account created successfully</Text>
             <Text style={[styles.verifyBody, { color: colors.mutedForeground }]}>
@@ -432,10 +432,10 @@ export default function RegisterScreen() {
               You can now sign in using your email and password.
             </Text>
             <Pressable
-              style={[styles.verifyBtn, { backgroundColor: "#0B6FAD" }]}
+              style={[styles.verifyBtn, { backgroundColor: colors.primary }]}
               onPress={() => router.replace("/(auth)/login")}
             >
-              <Text style={styles.verifyBtnText}>Go to Sign In</Text>
+              <Text style={[styles.verifyBtnText, { color: colors.primaryForeground }]}>Go to Sign In</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -468,7 +468,7 @@ export default function RegisterScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 4, marginBottom: 8 }}>
           <Text style={[styles.footerText, { color: colors.mutedForeground }]}>Already have an account? </Text>
           <Pressable onPress={() => router.push("/(auth)/login")}>
-            <Text style={{ color: "#0B6FAD", fontFamily: "Inter_700Bold", fontSize: 14 }}>Sign In →</Text>
+            <Text style={{ color: colors.primary, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Sign In →</Text>
           </Pressable>
         </View>
         <View>
@@ -514,22 +514,22 @@ export default function RegisterScreen() {
 
           {/* Avatar Picker */}
           <View style={{ alignItems: 'center', marginBottom: 20 }}>
-            <Pressable onPress={() => setPickerModalVisible(true)} style={[styles.avatarContainer, { backgroundColor: colors.card }]}>
+            <Pressable onPress={() => setPickerModalVisible(true)} style={[[styles.avatarContainer, { borderColor: colors.border }], { backgroundColor: colors.card }]}>
               {getAvatarSource(avatarUri) ? (
                 <Image source={getAvatarSource(avatarUri)!} style={styles.avatarImage} />
               ) : (
                 <View style={styles.avatarPlaceholder}>
-                  <Ionicons name="person-add-outline" size={24} color="#0B6FAD" />
-                  <Text style={styles.avatarPlaceholderText}>Choose Avatar</Text>
+                  <Ionicons name="person-add-outline" size={24} color={colors.primary} />
+                  <Text style={[styles.avatarPlaceholderText, { color: colors.primary }]}>Choose Avatar</Text>
                 </View>
               )}
             </Pressable>
           </View>
 
           {error ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={16} color="#DC2626" />
-              <Text style={styles.errorText}>{error}</Text>
+            <View style={[styles.errorBox, { backgroundColor: colors.peach }]}>
+              <Ionicons name="alert-circle" size={16} color={colors.peachInk} />
+              <Text style={[styles.errorText, { color: colors.peachInk }]}>{error}</Text>
             </View>
           ) : null}
 
@@ -542,11 +542,11 @@ export default function RegisterScreen() {
               <View style={[
                 styles.inputWrapper,
                 {
-                  borderColor: field.error ? "#DC2626" : (field.focused ? "#0B6FAD" : colors.border),
+                  borderColor: field.error ? colors.peachInk : (field.focused ? colors.primary : colors.border),
                   backgroundColor: colors.card,
                 }
               ]}>
-                <Ionicons name={field.icon as any} size={16} color="#0B6FAD" />
+                <Ionicons name={field.icon as any} size={16} color={colors.primary} />
                 <TextInput
                   style={[styles.input, { color: colors.foreground }]}
                   value={field.value}
@@ -559,7 +559,7 @@ export default function RegisterScreen() {
                   autoCapitalize={field.keyboard === "email-address" ? "none" : "words"}
                 />
               </View>
-              {field.error ? <Text style={styles.fieldError}>{field.error}</Text> : null}
+              {field.error ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{field.error}</Text> : null}
             </View>
           ))}
 
@@ -569,11 +569,11 @@ export default function RegisterScreen() {
             <View style={[
               styles.inputWrapper,
               {
-                borderColor: passwordError ? "#DC2626" : (passwordFocused ? "#0B6FAD" : colors.border),
+                borderColor: passwordError ? colors.peachInk : (passwordFocused ? colors.primary : colors.border),
                 backgroundColor: colors.card,
               }
             ]}>
-              <Ionicons name="lock-closed" size={16} color="#0B6FAD" />
+              <Ionicons name="lock-closed" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={password}
@@ -589,7 +589,7 @@ export default function RegisterScreen() {
               </Pressable>
             </View>
             {passwordError ? (
-              <Text style={styles.fieldError}>{passwordError}</Text>
+              <Text style={[styles.fieldError, { color: colors.peachInk }]}>{passwordError}</Text>
             ) : (
               <Text style={[styles.fieldHint, { color: colors.mutedForeground }]}>Must be at least 8 characters</Text>
             )}
@@ -605,7 +605,7 @@ export default function RegisterScreen() {
                 {[1, 2, 3, 4].map((step) => (
                   <View
                     key={step}
-                    style={[styles.strengthSegment, { backgroundColor: step <= strength ? getStrengthColor() : "#D6E9F2" }]}
+                    style={[styles.strengthSegment, { backgroundColor: step <= strength ? getStrengthColor() : colors.border }]}
                   />
                 ))}
               </View>
@@ -618,11 +618,11 @@ export default function RegisterScreen() {
             <View style={[
               styles.inputWrapper,
               {
-                borderColor: confirmError ? "#DC2626" : (confirmFocused ? "#0B6FAD" : colors.border),
+                borderColor: confirmError ? colors.peachInk : (confirmFocused ? colors.primary : colors.border),
                 backgroundColor: colors.card,
               }
             ]}>
-              <Ionicons name="lock-closed" size={16} color="#0B6FAD" />
+              <Ionicons name="lock-closed" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={confirm}
@@ -634,25 +634,25 @@ export default function RegisterScreen() {
                 secureTextEntry={!showPassword}
               />
             </View>
-            {confirmError ? <Text style={styles.fieldError}>{confirmError}</Text> : null}
+            {confirmError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{confirmError}</Text> : null}
           </View>
 
           {/* Phone Number field - Indian +91 only */}
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>
-              Phone Number <Text style={{ color: "#EF4444" }}>*</Text>
+              Phone Number <Text style={{ color: colors.peachInk }}>*</Text>
             </Text>
             <View style={[styles.inputWrapper, {
-              borderColor: phoneError ? "#DC2626" : (phoneFocused ? "#0B6FAD" : colors.border),
+              borderColor: phoneError ? colors.peachInk : (phoneFocused ? colors.primary : colors.border),
               backgroundColor: colors.card, paddingLeft: 0, gap: 0,
             }]}>
               <View style={{
                 flexDirection: "row", alignItems: "center", gap: 6,
-                backgroundColor: "#EEF7FF", borderRadius: 8,
+                backgroundColor: colors.mint, borderRadius: 8,
                 paddingHorizontal: 12, paddingVertical: 8, marginRight: 8,
-                borderRightWidth: 1, borderRightColor: "#D6E9F2",
+                borderRightWidth: 1, borderRightColor: colors.border,
               }}>
-                <Text style={{ color: "#0B6FAD", fontSize: 14, fontFamily: "Inter_600SemiBold" }}>+91</Text>
+                <Text style={{ color: colors.primary, fontSize: 14, fontFamily: "Inter_600SemiBold" }}>+91</Text>
               </View>
               <TextInput
                 style={[styles.input, { color: colors.foreground, flex: 1 }]}
@@ -670,7 +670,7 @@ export default function RegisterScreen() {
                 maxLength={10}
               />
             </View>
-            {phoneError ? <Text style={styles.fieldError}>{phoneError}</Text> : null}
+            {phoneError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{phoneError}</Text> : null}
           </View>
 
           {/* Age field */}
@@ -679,11 +679,11 @@ export default function RegisterScreen() {
             <View style={[
               styles.inputWrapper,
               {
-                borderColor: ageError ? "#DC2626" : (ageFocused ? "#0B6FAD" : colors.border),
+                borderColor: ageError ? colors.peachInk : (ageFocused ? colors.primary : colors.border),
                 backgroundColor: colors.card,
               }
             ]}>
-              <Ionicons name="calendar-outline" size={16} color="#0B6FAD" />
+              <Ionicons name="calendar-outline" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={age}
@@ -700,7 +700,7 @@ export default function RegisterScreen() {
                 maxLength={2}
               />
             </View>
-            {ageError ? <Text style={styles.fieldError}>{ageError}</Text> : null}
+            {ageError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{ageError}</Text> : null}
           </View>
 
           {/* Grade field - Structured Selector */}
@@ -710,7 +710,7 @@ export default function RegisterScreen() {
               style={[
                 styles.inputWrapper,
                 {
-                  borderColor: gradeError ? "#DC2626" : colors.border,
+                  borderColor: gradeError ? colors.peachInk : colors.border,
                   backgroundColor: colors.card,
                   justifyContent: "space-between",
                 }
@@ -718,14 +718,14 @@ export default function RegisterScreen() {
               onPress={() => setGradePickerVisible(true)}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
-                <Ionicons name="book" size={16} color="#0B6FAD" />
+                <Ionicons name="book" size={16} color={colors.primary} />
                 <Text style={[styles.input, { color: grade ? colors.foreground : colors.mutedForeground, flex: 1 }]}>
                   {grade || "Select your grade / class"}
                 </Text>
               </View>
               <Ionicons name="chevron-down" size={16} color={colors.mutedForeground} />
             </Pressable>
-            {gradeError ? <Text style={styles.fieldError}>{gradeError}</Text> : null}
+            {gradeError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{gradeError}</Text> : null}
           </View>
 
           {/* School field */}
@@ -734,11 +734,11 @@ export default function RegisterScreen() {
             <View style={[
               styles.inputWrapper,
               {
-                borderColor: schoolError ? "#DC2626" : (schoolFocused ? "#0B6FAD" : colors.border),
+                borderColor: schoolError ? colors.peachInk : (schoolFocused ? colors.primary : colors.border),
                 backgroundColor: colors.card,
               }
             ]}>
-              <Ionicons name="school" size={16} color="#0B6FAD" />
+              <Ionicons name="school" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={school}
@@ -749,7 +749,7 @@ export default function RegisterScreen() {
                 placeholderTextColor={colors.mutedForeground}
               />
             </View>
-            {schoolError ? <Text style={styles.fieldError}>{schoolError}</Text> : null}
+            {schoolError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{schoolError}</Text> : null}
           </View>
 
           {/* Create Account button */}
@@ -759,18 +759,18 @@ export default function RegisterScreen() {
             disabled={loading}
           >
             <LinearGradient
-              colors={["#0B6FAD", "#FF6B00"]}
+              colors={[colors.primary, colors.orange]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={StyleSheet.absoluteFill}
             />
             {loading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.primaryForeground} />
             ) : (
               <View style={styles.primaryButtonContent}>
-                <Ionicons name="person-add" size={18} color="#fff" style={{ marginRight: 6 }} />
-                <Text style={styles.btnText}>Create Account</Text>
-                <Ionicons name="chevron-forward" size={18} color="#fff" style={{ marginLeft: "auto" }} />
+                <Ionicons name="person-add" size={18} color={colors.primaryForeground} style={{ marginRight: 6 }} />
+                <Text style={[styles.btnText, { color: colors.primaryForeground }]}>Create Account</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.primaryForeground} style={{ marginLeft: "auto" }} />
               </View>
             )}
           </Pressable>
@@ -778,11 +778,11 @@ export default function RegisterScreen() {
           <View style={styles.termsRow}>
             <Text style={[styles.termsText, { color: colors.mutedForeground }]}>By signing up, you agree to our </Text>
             <Pressable onPress={() => router.push("/settings/terms-of-service")}>
-              <Text style={[styles.termsLink, { color: "#0B6FAD" }]}>Terms of Service</Text>
+              <Text style={[styles.termsLink, { color: colors.primary }]}>Terms of Service</Text>
             </Pressable>
             <Text style={[styles.termsText, { color: colors.mutedForeground }]}> and </Text>
             <Pressable onPress={() => router.push("/settings/privacy-policy")}>
-              <Text style={[styles.termsLink, { color: "#0B6FAD" }]}>Privacy Policy</Text>
+              <Text style={[styles.termsLink, { color: colors.primary }]}>Privacy Policy</Text>
             </Pressable>
           </View>
         </View>
@@ -790,7 +790,7 @@ export default function RegisterScreen() {
         <View style={styles.footer}>
           <Text style={[styles.footerText, { color: colors.mutedForeground }]}>Already have an account? </Text>
           <Pressable onPress={() => router.push("/(auth)/login")}>
-            <Text style={[styles.link, { color: "#0B6FAD" }]}>Sign In</Text>
+            <Text style={[styles.link, { color: colors.primary }]}>Sign In</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -823,7 +823,7 @@ export default function RegisterScreen() {
                   paddingVertical: 12,
                   paddingHorizontal: 16,
                   borderRadius: 12,
-                  backgroundColor: grade === option ? "rgba(11, 111, 173, 0.1)" : "transparent",
+                  backgroundColor: grade === option ? colors.mint : "transparent",
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "space-between"
@@ -834,10 +834,10 @@ export default function RegisterScreen() {
                   setGradePickerVisible(false);
                 }}
               >
-                <Text style={{ fontSize: 15, fontFamily: grade === option ? "Inter_700Bold" : "Inter_500Medium", color: grade === option ? "#0B6FAD" : colors.foreground }}>
+                <Text style={{ fontSize: 15, fontFamily: grade === option ? "Inter_600SemiBold" : "Inter_600SemiBold", color: grade === option ? colors.primary : colors.foreground }}>
                   {option}
                 </Text>
-                {grade === option && <Ionicons name="checkmark" size={18} color="#0B6FAD" />}
+                {grade === option && <Ionicons name="checkmark" size={18} color={colors.primary} />}
               </Pressable>
             ))}
           </View>

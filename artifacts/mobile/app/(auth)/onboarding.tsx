@@ -99,7 +99,7 @@ export default function OnboardingScreen() {
       >
         <View style={styles.header}>
           <View style={[styles.iconWrap, { backgroundColor: colors.accent }]}>
-            <Ionicons name="person-add" size={32} color="#0B6FAD" />
+            <Ionicons name="person-add" size={32} color={colors.primary} />
           </View>
           <Text style={[styles.title, { color: colors.foreground }]}>Complete your profile</Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
@@ -109,17 +109,17 @@ export default function OnboardingScreen() {
 
         <View style={styles.form}>
           {error ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={16} color="#DC2626" />
-              <Text style={styles.errorText}>{error}</Text>
+            <View style={[styles.errorBox, { backgroundColor: colors.peach }]}>
+              <Ionicons name="alert-circle" size={16} color={colors.peachInk} />
+              <Text style={[styles.errorText, { color: colors.peachInk }]}>{error}</Text>
             </View>
           ) : null}
 
           {/* Full Name */}
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Full Name</Text>
-            <View style={[styles.inputWrapper, { borderColor: fullNameError ? "#DC2626" : colors.border, backgroundColor: colors.input }]}>
-              <Ionicons name="person" size={16} color="#0B6FAD" />
+            <View style={[styles.inputWrapper, { borderColor: fullNameError ? colors.peachInk : colors.border, backgroundColor: colors.input }]}>
+              <Ionicons name="person" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={fullName}
@@ -129,14 +129,14 @@ export default function OnboardingScreen() {
                 autoCapitalize="words"
               />
             </View>
-            {fullNameError ? <Text style={styles.fieldError}>{fullNameError}</Text> : null}
+            {fullNameError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{fullNameError}</Text> : null}
           </View>
 
           {/* Age */}
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Age</Text>
-            <View style={[styles.inputWrapper, { borderColor: ageError ? "#DC2626" : colors.border, backgroundColor: colors.input }]}>
-              <Ionicons name="information-circle" size={16} color="#0B6FAD" />
+            <View style={[styles.inputWrapper, { borderColor: ageError ? colors.peachInk : colors.border, backgroundColor: colors.input }]}>
+              <Ionicons name="information-circle" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={age}
@@ -146,14 +146,14 @@ export default function OnboardingScreen() {
                 keyboardType="numeric"
               />
             </View>
-            {ageError ? <Text style={styles.fieldError}>{ageError}</Text> : null}
+            {ageError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{ageError}</Text> : null}
           </View>
 
           {/* Grade */}
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Grade / Class</Text>
-            <View style={[styles.inputWrapper, { borderColor: gradeError ? "#DC2626" : colors.border, backgroundColor: colors.input }]}>
-              <Ionicons name="book" size={16} color="#0B6FAD" />
+            <View style={[styles.inputWrapper, { borderColor: gradeError ? colors.peachInk : colors.border, backgroundColor: colors.input }]}>
+              <Ionicons name="book" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={grade}
@@ -162,14 +162,14 @@ export default function OnboardingScreen() {
                 placeholderTextColor={colors.mutedForeground}
               />
             </View>
-            {gradeError ? <Text style={styles.fieldError}>{gradeError}</Text> : null}
+            {gradeError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{gradeError}</Text> : null}
           </View>
 
           {/* School Name */}
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>School Name</Text>
-            <View style={[styles.inputWrapper, { borderColor: schoolError ? "#DC2626" : colors.border, backgroundColor: colors.input }]}>
-              <Ionicons name="school" size={16} color="#0B6FAD" />
+            <View style={[styles.inputWrapper, { borderColor: schoolError ? colors.peachInk : colors.border, backgroundColor: colors.input }]}>
+              <Ionicons name="school" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={school}
@@ -178,22 +178,22 @@ export default function OnboardingScreen() {
                 placeholderTextColor={colors.mutedForeground}
               />
             </View>
-            {schoolError ? <Text style={styles.fieldError}>{schoolError}</Text> : null}
+            {schoolError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{schoolError}</Text> : null}
           </View>
 
           {/* Submit Button */}
           <Pressable
-            style={[styles.btn, { backgroundColor: "#0B6FAD" }]}
+            style={[styles.btn, { backgroundColor: colors.primary }]}
             onPress={handleSubmit}
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.primaryForeground} />
             ) : (
               <View style={styles.btnContent}>
-                <Ionicons name="rocket" size={16} color="#FFF" />
-                <Text style={styles.btnText}>Get Started</Text>
-                <Ionicons name="chevron-forward" size={16} color="#FFF" style={{ marginLeft: "auto" }} />
+                <Ionicons name="rocket" size={16} color={colors.primaryForeground} />
+                <Text style={[styles.btnText, { color: colors.primaryForeground }]}>Get Started</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.primaryForeground} style={{ marginLeft: "auto" }} />
               </View>
             )}
           </Pressable>

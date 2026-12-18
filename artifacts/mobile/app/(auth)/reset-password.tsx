@@ -83,9 +83,9 @@ export default function ResetPasswordScreen() {
 
         <View style={styles.form}>
           {error ? (
-            <View style={[styles.errorBox, { backgroundColor: "#FEE2E2" }]}>
-              <Feather name="alert-circle" size={14} color="#DC2626" />
-              <Text style={styles.errorText}>{error}</Text>
+            <View style={[styles.errorBox, { backgroundColor: colors.peach }]}>
+              <Feather name="alert-circle" size={14} color={colors.peachInk} />
+              <Text style={[styles.errorText, { color: colors.peachInk }]}>{error}</Text>
             </View>
           ) : null}
 
@@ -130,7 +130,7 @@ export default function ResetPasswordScreen() {
             onPress={handleReset}
             disabled={loading}
           >
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Reset Password</Text>}
+            {loading ? <ActivityIndicator color={colors.primaryForeground} /> : <Text style={[styles.btnText, { color: colors.primaryForeground }]}>Reset Password</Text>}
           </Pressable>
         </View>
       </View>
