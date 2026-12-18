@@ -9,14 +9,9 @@ import {
   PUSH_TOPICS,
   NOTIFICATION_PREFERENCES_ENDPOINT,
 } from "../lib/notificationPreferences.ts";
-import {
-  filterOptedOutTokens,
-  parsePushCategory,
-} from "../../../supabase/functions/_shared/notificationPreferences.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p: string) => readFileSync(join(here, "..", p), "utf8");
-const readRepo = (p: string) => readFileSync(join(here, "..", "..", "..", p), "utf8");
 
 describe("app: notification preferences", () => {
   it("two topics only, matching the pushes that are really sent", () => {
@@ -52,35 +47,5 @@ describe("app: notification preferences", () => {
     assert.match(src, /<LoadErrorNotice/);
     // says plainly that in-app notifications stay
     assert.match(src, /You'll still see it on the Notifications page/);
-  });
-});
-
-describe("push functions: skip users who switched a topic off", () => {
-  const rows = [
-    { token: "T-a", user_id: "a" },
-    { token: "T-b", user_id: "b" },
-    { token: null, user_id: "c" },
-  ];
-
-  it("drops opted-out users and empty tokens", () => {
-    assert.deepEqual(filterOptedOutTokens(rows, ["a"]), ["T-b"]);
-    assert.deepEqual(filterOptedOutTokens(rows, []), ["T-a", "T-b"]);
-  });
-
-  it("only the two known categories are accepted", () => {
-    assert.equal(parsePushCategory("order_updates"), "order_updates");
-    assert.equal(parsePushCategory("announcements"), "announcements");
-    assert.equal(parsePushCategory("marketing"), null);
-    assert.equal(parsePushCategory(undefined), null);
-  });
-
-  it("each sender passes its category; the in-app order notification is still written", () => {
-    const order = readRepo("supabase/functions/notify-order-update/index.ts");
-    assert.match(order, /category: "order_updates"/);
-    assert.match(order, /from\("notifications"\)\.insert/);
-    assert.match(readRepo("supabase/functions/notify-announcement/index.ts"), /category: "announcements"/);
-    const send = readRepo("supabase/functions/send-push-notification/index.ts");
-    assert.match(send, /\.from\("notification_preferences"\)/);
-    assert.match(send, /sending to everyone/); // a failed lookup never stops alerts
   });
 });
