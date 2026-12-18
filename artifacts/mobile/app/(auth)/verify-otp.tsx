@@ -19,24 +19,25 @@ import { useColors } from "@/hooks/useColors";
 import { TEXT_STYLES } from "@/constants/typography";
 
 // ── Design tokens ────────────────────────────────────────────────────────────
-const C = {
-  bg:         "#F4FAFD",
-  card:       "#FFFFFF",
-  border:     "#D6E9F2",
-  primary:    "#0B6FAD",
-  pressed:    "#085380",
-  muted:      "#F0F4F8",
-  mutedText:  "#5A7A8C",
-  darkText:   "#0F2A3D",
-  accentBg:   "#DCF7F4",
-  accentText: "#063B4F",
-  error:      "#DC2626",
-  errorBg:    "#FEE2E2",
-};
+const makeC = (colors: ReturnType<typeof useColors>) => ({
+  bg:         colors.muted,
+  card:       colors.card,
+  border:     colors.border,
+  primary:    colors.primary,
+  pressed:    colors.primaryPressed,
+  muted:      colors.muted,
+  mutedText:  colors.mutedForeground,
+  darkText:   colors.foreground,
+  accentBg:   colors.mint,
+  accentText: colors.foreground,
+  error:      colors.peachInk,
+  errorBg:    colors.peach,
+});
 
 export default function VerifyOtpScreen() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const C = makeC(colors);
   const { phone, provider } = useLocalSearchParams<{ phone: string; provider?: string }>();
   const { verifyOtp, sendOtp, verifyWhatsappOtp, sendWhatsappOtp } = useAuth();
   const isWhatsapp = provider === "whatsapp";
@@ -115,23 +116,23 @@ export default function VerifyOtpScreen() {
         {/* Back button — white circle with filled arrow-back */}
         <Pressable
           onPress={() => router.back()}
-          style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [[styles.backBtn, { backgroundColor: colors.card, borderColor: colors.border }], { opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name="arrow-back" size={22} color={colors.primary} />
         </Pressable>
 
         {/* Icon box — pale aqua rounded square with filled phone icon */}
-        <View style={styles.iconBox}>
+        <View style={[styles.iconBox, { backgroundColor: colors.mint }]}>
           <Ionicons name="phone-portrait" size={32} color={colors.primary} />
         </View>
 
         {/* Heading */}
-        <Text style={[TEXT_STYLES.pageTitle, styles.title, { color: colors.foreground }]}>
+        <Text style={[TEXT_STYLES.pageTitle, [styles.title, { color: colors.foreground }], { color: colors.foreground }]}>
           Verify your number
         </Text>
 
         {/* Subtitle */}
-        <Text style={[styles.subtitle]}>
+        <Text style={[[styles.subtitle, { color: colors.mutedForeground }]]}>
           Enter the 6-digit code sent to{" "}
           <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold" }}>
             {phone}
@@ -141,9 +142,9 @@ export default function VerifyOtpScreen() {
         <View style={styles.form}>
           {/* Error banner */}
           {!!error && (
-            <View style={styles.errorBox}>
+            <View style={[styles.errorBox, { backgroundColor: colors.peach }]}>
               <Ionicons name="alert-circle" size={15} color={colors.destructive} />
-              <Text style={styles.errorText}>{error}</Text>
+              <Text style={[styles.errorText, { color: colors.peachInk }]}>{error}</Text>
             </View>
           )}
 
@@ -161,7 +162,7 @@ export default function VerifyOtpScreen() {
                   style={[
                     styles.otpBox,
                     {
-                      backgroundColor: isFilled ? "#F0F9FF" : colors.card,
+                      backgroundColor: isFilled ? colors.mint : colors.card,
                       borderColor: isActive ? colors.primary : colors.border,
                       borderWidth: isActive ? 2 : 1.5,
                     },
@@ -209,19 +210,19 @@ export default function VerifyOtpScreen() {
             disabled={loading || !isReady}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.primaryForeground} />
             ) : (
               <View style={styles.btnContent}>
                 <Ionicons
                   name="checkmark-circle"
                   size={20}
-                  color={isReady ? "#FFF" : colors.mutedForeground}
+                  color={isReady ? colors.primaryForeground : colors.mutedForeground}
                   style={{ marginRight: 8 }}
                 />
                 <Text
                   style={[
                     styles.verifyBtnText,
-                    { color: isReady ? "#FFF" : colors.mutedForeground },
+                    { color: isReady ? colors.primaryForeground : colors.mutedForeground },
                   ]}
                 >
                   Verify &amp; Continue
@@ -229,7 +230,7 @@ export default function VerifyOtpScreen() {
                 <Ionicons
                   name="chevron-forward"
                   size={18}
-                  color={isReady ? "#FFF" : colors.mutedForeground}
+                  color={isReady ? colors.primaryForeground : colors.mutedForeground}
                   style={{ marginLeft: 8 }}
                 />
               </View>
@@ -238,7 +239,7 @@ export default function VerifyOtpScreen() {
 
           {/* Resend — gray while counting, Deep Sea when active */}
           <View style={styles.resendRow}>
-            <Text style={styles.resendLabel}>Didn't receive a code? </Text>
+            <Text style={[styles.resendLabel, { color: colors.mutedForeground }]}>Didn't receive a code? </Text>
             <Pressable onPress={handleResend} disabled={!canResend}>
               <Text
                 style={[
