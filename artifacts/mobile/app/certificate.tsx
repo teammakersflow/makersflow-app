@@ -93,12 +93,12 @@ function getCertificateHtml(
           width: 100%;
           max-width: 960px;
           aspect-ratio: 297 / 210;
-          background: linear-gradient(135deg, #e0f7fa 0%, #ffffff 45%, #e0f2fe 100%);
+          background: linear-gradient(135deg, #E6FBFA 0%, #ffffff 45%, #FFF4D6 100%);
           padding: 4% 5%;
           position: relative;
           overflow: hidden;
           border-radius: 12px;
-          border: 3px solid #00bcd4;
+          border: 3px solid #51E4DE;
           box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
           display: flex;
           flex-direction: column;
@@ -112,7 +112,7 @@ function getCertificateHtml(
           right: -100px;
           width: 320px;
           height: 320px;
-          background: radial-gradient(circle, rgba(0, 188, 212, 0.25) 20%, transparent 20%);
+          background: radial-gradient(circle, rgba(81, 228, 222, 0.25) 20%, transparent 20%);
           background-size: 16px 16px;
           border-radius: 50%;
           opacity: 0.7;
@@ -125,7 +125,7 @@ function getCertificateHtml(
           bottom: -120px;
           width: 300px;
           height: 300px;
-          background: radial-gradient(circle, rgba(14, 165, 233, 0.2) 20%, transparent 20%);
+          background: radial-gradient(circle, rgba(255, 107, 44, 0.15) 20%, transparent 20%);
           background-size: 16px 16px;
           transform: rotate(45deg);
           border-radius: 50%;
@@ -151,14 +151,14 @@ function getCertificateHtml(
         h1 {
           font-size: clamp(24px, 4.5vw, 48px);
           font-weight: 800;
-          color: #1b4b8f;
+          color: #0F172A;
           letter-spacing: 3px;
           text-transform: uppercase;
         }
         h3 {
           font-size: clamp(12px, 2vw, 20px);
           font-weight: 700;
-          color: #0284c7;
+          color: #0A7A76;
           letter-spacing: 4px;
           margin-top: 2px;
           text-transform: uppercase;
@@ -171,8 +171,8 @@ function getCertificateHtml(
         .name {
           font-size: clamp(20px, 3.8vw, 40px);
           font-weight: 800;
-          color: #0369a1;
-          border-bottom: 2px solid #38bdf8;
+          color: #0A7A76;
+          border-bottom: 2px solid #51E4DE;
           display: inline-block;
           min-width: 60%;
           margin: 4px auto 8px;
@@ -193,9 +193,9 @@ function getCertificateHtml(
           font-size: clamp(8px, 1.1vw, 11px);
           font-weight: 700;
           letter-spacing: 1.5px;
-          color: #0284c7;
-          background: rgba(2, 132, 199, 0.12);
-          border: 1px solid rgba(2, 132, 199, 0.3);
+          color: #0A7A76;
+          background: rgba(10, 122, 118, 0.10);
+          border: 1px solid rgba(10, 122, 118, 0.30);
           border-radius: 12px;
           padding: 2px 10px;
           margin: 2px 0 1px;
@@ -204,7 +204,7 @@ function getCertificateHtml(
         .tagline {
           font-size: clamp(11px, 1.6vw, 16px);
           font-weight: 700;
-          color: #0284c7;
+          color: #0A7A76;
           margin-bottom: 4px;
         }
         .instructor-credit {
@@ -231,7 +231,7 @@ function getCertificateHtml(
         .date {
           font-size: clamp(10px, 1.4vw, 14px);
           font-weight: 700;
-          color: #1b4b8f;
+          color: #0F172A;
         }
         .verify-text {
           font-size: clamp(8px, 1.1vw, 11px);
@@ -712,11 +712,11 @@ export default function CertificateScreen() {
           disabled={isGenerating || isLoadingHtml || !htmlContent || !!certificateError}
         >
           {isGenerating ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.primaryForeground} />
           ) : (
             <>
-              <Ionicons name="download" size={18} color="#fff" style={{ marginRight: 6 }} />
-              <Text style={[styles.btnText, TEXT_STYLES.button, { color: '#FFF', fontSize: 14 }]}>
+              <Ionicons name="download" size={18} color={colors.primaryForeground} style={{ marginRight: 6 }} />
+              <Text style={[styles.btnText, TEXT_STYLES.button, { color: colors.primaryForeground, fontSize: 14 }]}>
                 Download PDF
               </Text>
             </>
