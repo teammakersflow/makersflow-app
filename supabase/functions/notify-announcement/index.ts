@@ -71,7 +71,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
       },
-      body: JSON.stringify({ broadcast: true, title, body, data }),
+      body: JSON.stringify({ broadcast: true, title, body, data, category: "announcements" }),
     });
 
     const result = await sendRes.json();

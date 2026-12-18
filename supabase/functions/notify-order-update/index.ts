@@ -84,6 +84,9 @@ serve(async (req) => {
         title: message.title,
         body: message.body,
         data: { screen: "orders", orderId: String(newRecord.id), status: newStatus },
+        // Skips the push (not the in-app notification above) for users who
+        // switched off order updates.
+        category: "order_updates",
       }),
     });
 

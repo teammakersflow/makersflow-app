@@ -10,6 +10,10 @@
  *   body:     string            // notification body text
  *   data?:    Record<string,any> // optional deep-link data e.g. { screen: 'orders', orderId: '123' }
  *   sound?:   'default' | null  // default: 'default'
+ *   category?: 'order_updates' | 'announcements'
+ *                               // when set, users who switched this topic off
+ *                               // in the app get no PUSH alert (the in-app
+ *                               // notification is not affected)
  * }
  *
  * Can also be called with:
@@ -23,6 +27,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { filterOptedOutTokens, parsePushCategory } from "../_shared/notificationPreferences.ts";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 
@@ -44,6 +49,7 @@ serve(async (req) => {
 
     const body = await req.json();
     const { title, body: msgBody, data = {}, sound = "default" } = body;
+    const category = parsePushCategory(body.category);
 
     if (!title || !msgBody) {
       return new Response(
@@ -62,7 +68,7 @@ serve(async (req) => {
     else if (Array.isArray(body.user_ids) && body.user_ids.length > 0) {
       const { data: rows, error } = await supabase
         .from("push_tokens")
-        .select("token")
+        .select("token, user_id")
         .in("user_id", body.user_ids);
 
       if (error) {
@@ -72,13 +78,13 @@ serve(async (req) => {
           { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      tokens = (rows ?? []).map((r: any) => r.token).filter(Boolean);
+      tokens = await withoutOptedOut(supabase, rows ?? [], category, body.user_ids);
     }
     // Option C — send to ALL users (broadcast)
     else if (body.broadcast === true) {
       const { data: rows, error } = await supabase
         .from("push_tokens")
-        .select("token");
+        .select("token, user_id");
 
       if (error) {
         return new Response(
@@ -86,7 +92,7 @@ serve(async (req) => {
           { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      tokens = (rows ?? []).map((r: any) => r.token).filter(Boolean);
+      tokens = await withoutOptedOut(supabase, rows ?? [], category);
     }
 
     if (tokens.length === 0) {
@@ -160,3 +166,30 @@ serve(async (req) => {
     );
   }
 });
+
+/**
+ * Drops the tokens of users who switched `category` off. Without a category
+ * (or for raw tokens) nothing is filtered. If the preferences can't be read
+ * (for example before the table exists), alerts are sent as before and the
+ * problem is logged, so existing pushes never stop because of this check.
+ */
+async function withoutOptedOut(
+  supabase: any,
+  rows: { token: string | null; user_id: string | null }[],
+  category: ReturnType<typeof parsePushCategory>,
+  onlyUserIds?: string[],
+): Promise<string[]> {
+  if (!category) return filterOptedOutTokens(rows, []);
+
+  let query = supabase.from("notification_preferences").select("user_id").eq(category, false);
+  if (onlyUserIds) query = query.in("user_id", onlyUserIds);
+  const { data: optedOut, error } = await query;
+
+  if (error) {
+    console.warn("[Push] Could not read notification preferences, sending to everyone:", error.message);
+    return filterOptedOutTokens(rows, []);
+  }
+  const skipped = (optedOut ?? []).map((r: any) => r.user_id as string);
+  if (skipped.length > 0) console.log(`[Push] ${category}: ${skipped.length} user(s) switched this off`);
+  return filterOptedOutTokens(rows, skipped);
+}
