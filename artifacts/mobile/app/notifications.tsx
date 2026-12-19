@@ -1,3 +1,5 @@
+import { AppState } from "react-native";
+import { useEffect } from "react";
 import { safeInAppLink } from "@/lib/notificationRouting";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -27,7 +29,6 @@ import { notificationService } from "@/services/notificationService";
 import { announcementService } from "@/services/announcementService";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { cacheManager } from "@/services/cacheManager";
-import { useRealtimeNotifications } from "@/lib/realtimeNotifications";
 
 export const ANNOUNCEMENTS_LAST_SEEN_KEY = "announcements_last_seen";
 
@@ -171,17 +172,16 @@ export default function NotificationsScreen() {
     }, [load])
   );
 
-  // ── Live updates ──────────────────────────────────────────────────────────
-  // Without this the list only refreshed on focus, so anything published while
-  // the user sat on this screen never showed up.
-  useRealtimeNotifications(user?.id, {
-    onNotification: (n) => {
-      setItems((prev) => {
-        if (prev.some((x) => x.id === n.id)) return prev;
-        return [{ ...n, is_read: false }, ...prev];
-      });
-    },
-  });
+  // ── Refresh when the app comes back to the front ──
+  // Live updates used Supabase, which doesn't run on our server. The list
+  // already reloads each time this screen opens; this also reloads it when
+  // the user returns to the app while on this screen.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") load();
+    });
+    return () => sub.remove();
+  }, [load]);
 
   async function markRead(n: AppNotification) {
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
