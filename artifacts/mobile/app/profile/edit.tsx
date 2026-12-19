@@ -173,7 +173,7 @@ export default function EditProfileScreen() {
                 style={[styles.input, { color: colors.foreground }]}
                 value={phone}
                 onChangeText={setPhone}
-                placeholder="+91 98765 43210"
+                placeholder="Your phone number"
                 placeholderTextColor={colors.slate}
                 keyboardType="phone-pad"
                 accessibilityLabel="Phone number"
