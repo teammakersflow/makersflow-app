@@ -15,6 +15,8 @@ import { useColors } from "@/hooks/useColors";
 import ThemeColors from "@/constants/colors";
 import { productService } from "@/services/productService";
 
+const SHOW_RATING_FILTER = false;
+
 const POPULAR_TOPICS = ["Robotics", "Arduino", "AI & ML", "IoT", "Python", "Electronics", "Circuits", "3D Printing"];
 
 const COURSE_FALLBACKS = [
@@ -547,7 +549,8 @@ export default function SearchScreen() {
                 </View>
               </View>
 
-              {/* Rating Filter */}
+              {/* Rating filter hidden until real ratings exist: set SHOW_RATING_FILTER to true to bring it back */}
+              {SHOW_RATING_FILTER && (
               <View style={styles.filterGroup}>
                 <Text style={[styles.filterGroupTitle, { color: colors.foreground }]}>Minimum Rating</Text>
                 <View style={styles.chipRow}>
@@ -590,6 +593,7 @@ export default function SearchScreen() {
                   })}
                 </View>
               </View>
+              )}
             </ScrollView>
 
             <View style={styles.modalActionBar}>
