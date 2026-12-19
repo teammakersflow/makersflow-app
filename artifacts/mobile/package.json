@@ -60,7 +60,6 @@
     "@react-native-community/netinfo": "11.4.1",
     "@react-native-community/slider": "5.0.1",
     "@react-native-google-signin/google-signin": "^16.1.5",
-    "@supabase/supabase-js": "^2.108.0",
     "expo-application": "^7.0.8",
     "expo-asset": "~12.0.13",
     "expo-auth-session": "~7.0.11",
