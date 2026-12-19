@@ -13,9 +13,7 @@
       "resizeMode": "contain",
       "backgroundColor": "#0B6FAD"
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.11",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.makersflow.app",

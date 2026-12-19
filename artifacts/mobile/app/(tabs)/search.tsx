@@ -15,6 +15,8 @@ import { useColors } from "@/hooks/useColors";
 import ThemeColors from "@/constants/colors";
 import { productService } from "@/services/productService";
 
+const SHOW_RATING_FILTER = false;
+
 const POPULAR_TOPICS = ["Robotics", "Arduino", "AI & ML", "IoT", "Python", "Electronics", "Circuits", "3D Printing"];
 
 const COURSE_FALLBACKS = [
@@ -96,8 +98,8 @@ export default function SearchScreen() {
             thumbnail: c.thumbnail_url 
               ? { uri: c.thumbnail_url } 
               : COURSE_FALLBACKS[idx % COURSE_FALLBACKS.length],
-            rating: 4.8,
-            reviews: 120,
+            rating: 0,
+            reviews: 0,
             description: c.description || "",
             modules: []
           }));
@@ -130,7 +132,7 @@ export default function SearchScreen() {
         level: c.level ? (c.level.charAt(0).toUpperCase() + c.level.slice(1)) : "Beginner",
         price: Number(c.price) || 0, isFree: Boolean(c.is_free),
         thumbnail: c.thumbnail_url ? { uri: c.thumbnail_url } : null,
-        rating: 4.8, reviews: 120, description: c.description || "", modules: [],
+        rating: 0, reviews: 0, description: c.description || "", modules: [],
       }));
       setCourses(mapped);
       const { products: prodData } = await productService.getProducts({ limit: 100 });
@@ -281,7 +283,7 @@ export default function SearchScreen() {
             <Ionicons name="arrow-back" size={24} color={colors.foreground} />
           </Pressable>
         ) : null}
-        <View style={[styles.searchBar, { backgroundColor: colors.card, borderColor: isFocused ? colors.primary : colors.border }]}>
+        <View style={[[styles.searchBar, { backgroundColor: colors.card }], { backgroundColor: colors.card, borderColor: isFocused ? colors.primary : colors.border }]}>
           <Ionicons name="search" size={20} color={colors.mutedForeground} />
           <TextInput
             ref={inputRef}
@@ -334,7 +336,7 @@ export default function SearchScreen() {
             <Ionicons name="cart" size={24} color={colors.foreground} />
             {count > 0 && (
               <View style={[styles.cartBadge, { backgroundColor: colors.primary }]}>
-                <Text style={styles.cartBadgeText}>{count}</Text>
+                <Text style={[styles.cartBadgeText, { color: colors.primaryForeground }]}>{count}</Text>
               </View>
             )}
           </Pressable>
@@ -411,7 +413,7 @@ export default function SearchScreen() {
               style={[styles.browseBtn, { backgroundColor: colors.primary }]}
               onPress={() => router.push("/(tabs)/courses")}
             >
-              <Text style={styles.browseBtnText}>Browse all courses</Text>
+              <Text style={[styles.browseBtnText, { color: colors.primaryForeground }]}>Browse all courses</Text>
             </Pressable>
           </View>
         )}
@@ -420,18 +422,18 @@ export default function SearchScreen() {
           <View style={styles.results}>
             {filteredCourses.length > 0 && (
               <View style={styles.resultSection}>
-                <Text style={[styles.resultTitle, { color: colors.secondary }]}>
+                <Text style={[styles.resultTitle, { color: colors.foreground }]}>
                   Courses ({filteredCourses.length})
                 </Text>
                 {filteredCourses.map((course) => (
-                  <CourseCard key={`search-course-${course.id}`} course={course} horizontal />
+                  <View key={`search-course-${course.id}`} style={{ paddingHorizontal: 16 }}><CourseCard course={course} horizontal /></View>
                 ))}
               </View>
             )}
 
             {filteredProducts.length > 0 && (
               <View style={styles.resultSection}>
-                <Text style={[styles.resultTitle, { color: colors.secondary }]}>
+                <Text style={[styles.resultTitle, { color: colors.foreground }]}>
                   Products ({filteredProducts.length})
                 </Text>
                 <ScrollView
@@ -547,7 +549,8 @@ export default function SearchScreen() {
                 </View>
               </View>
 
-              {/* Rating Filter */}
+              {/* Rating filter hidden until real ratings exist: set SHOW_RATING_FILTER to true to bring it back */}
+              {SHOW_RATING_FILTER && (
               <View style={styles.filterGroup}>
                 <Text style={[styles.filterGroupTitle, { color: colors.foreground }]}>Minimum Rating</Text>
                 <View style={styles.chipRow}>
@@ -574,7 +577,7 @@ export default function SearchScreen() {
                         <Ionicons
                           name="star"
                           size={14}
-                          color={isSelected ? colors.primaryForeground : '#F59E0B'}
+                          color={isSelected ? colors.primaryForeground : colors.sunshine}
                           style={{ marginRight: 4 }}
                         />
                         <Text
@@ -590,6 +593,7 @@ export default function SearchScreen() {
                   })}
                 </View>
               </View>
+              )}
             </ScrollView>
 
             <View style={styles.modalActionBar}>

@@ -4,7 +4,6 @@ import { isPhysicalStoreProduct } from "@/constants/commerce";
 /** M-13: last Razorpay order started on this device (cleared once verified). */
 export const PENDING_PAYMENT_KEY = "store:pendingPayment";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState, useEffect, useRef } from "react";
@@ -42,6 +41,9 @@ import {
 } from "@/lib/invoiceUtils";
 import { settingsService } from "@/services/settingsService";
 import { RazorpayWebView, type RazorpayPaymentParams } from "@/components/RazorpayWebView";
+import { ScreenHeader } from "@/components/ScreenHeader";
+import { EmptyState } from "@/components/EmptyState";
+import { MFButton } from "@/components/mf";
 interface ShiprocketRate {
   success: boolean;
   fee: number | null;
@@ -55,6 +57,10 @@ import {
 } from "@/services/razorpayService";
 
 // ─── Slide-to-Pay Button ─────────────────────────────────────────────────────
+// Redesign: orange track with an outlined white thumb (website button style).
+// The slide distance now follows the real track width (it was fixed at 340 px,
+// so on wider phones the thumb stopped short and on narrow ones it overshot).
+// The gesture and onSlideComplete behaviour are unchanged.
 
 function SlideToPayButton({
   amount,
@@ -65,10 +71,10 @@ function SlideToPayButton({
   onSlideComplete: () => void;
   loading: boolean;
 }) {
-  const TRACK_WIDTH = 340;
+  const colors = useColors();
   const THUMB_SIZE = 48;
   const PADDING = 4;
-  const MAX_SLIDE = TRACK_WIDTH - THUMB_SIZE - PADDING * 2;
+  const maxSlideRef = useRef(340 - THUMB_SIZE - PADDING * 2);
 
   const translateX = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -94,10 +100,11 @@ function SlideToPayButton({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderMove: (_, gs) => {
-        const clamped = Math.max(0, Math.min(gs.dx, MAX_SLIDE));
+        const clamped = Math.max(0, Math.min(gs.dx, maxSlideRef.current));
         translateX.setValue(clamped);
       },
       onPanResponderRelease: (_, gs) => {
+        const MAX_SLIDE = maxSlideRef.current;
         if (gs.dx >= MAX_SLIDE * 0.85) {
           Animated.timing(translateX, {
             toValue: MAX_SLIDE,
@@ -132,15 +139,17 @@ function SlideToPayButton({
   }, [loading, completed]);
 
   return (
-    <View style={styles.slideTrack}>
-      <LinearGradient
-        colors={["#0B6FAD", "#FF6B00"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={StyleSheet.absoluteFill}
-      />
+    <View
+      style={[styles.slideTrack, { backgroundColor: colors.orange, borderColor: colors.outline }]}
+      onLayout={(e) => {
+        // Inner width (the 2 px border on each side is not slidable).
+        const w = e.nativeEvent.layout.width - 4;
+        if (w > THUMB_SIZE) maxSlideRef.current = w - THUMB_SIZE - PADDING * 2;
+      }}
+      accessibilityLabel={`Slide to pay ₹${amount.toLocaleString("en-IN")}`}
+    >
       {loading ? (
-        <ActivityIndicator color="#FFF" />
+        <ActivityIndicator color={colors.onOrange} />
       ) : (
         <>
           <Animated.View
@@ -150,19 +159,20 @@ function SlideToPayButton({
             ]}
             pointerEvents="none"
           >
-            <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,0.6)" />
-            <Text style={styles.slideLabel}>Slide to Pay ₹{amount}</Text>
-            <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,0.6)" />
+            <Text style={[styles.slideLabel, { color: colors.onOrange }]}>
+              Slide to pay ₹{amount.toLocaleString("en-IN")}
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.onOrange} />
           </Animated.View>
 
           <Animated.View
-            style={[styles.slideThumb, { transform: [{ translateX }] }]}
+            style={[styles.slideThumb, { borderColor: colors.navy, transform: [{ translateX }] }]}
             {...panResponder.panHandlers}
           >
             {completed ? (
-              <Ionicons name="checkmark" size={22} color="#0B6FAD" />
+              <Ionicons name="checkmark" size={22} color={colors.navy} />
             ) : (
-              <Ionicons name="chevron-forward" size={22} color="#0B6FAD" />
+              <Ionicons name="arrow-forward" size={22} color={colors.navy} />
             )}
           </Animated.View>
         </>
@@ -176,34 +186,55 @@ function SlideToPayButton({
 type StepStatus = "done" | "current" | "upcoming";
 
 function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
+  const colors = useColors();
   const steps: { id: number; label: string; status: StepStatus }[] = [
     { id: 1, label: "Cart",     status: step > 1 ? "done" : step === 1 ? "current" : "upcoming" },
     { id: 2, label: "Checkout", status: step > 2 ? "done" : step === 2 ? "current" : "upcoming" },
     { id: 3, label: "Payment",  status: step > 3 ? "done" : step === 3 ? "current" : "upcoming" },
   ];
   return (
-    <View style={styles.stepIndicatorContainer}>
-      {steps.map((s, idx) => (
-        <React.Fragment key={s.id}>
-          <View style={styles.stepItem}>
-            <View style={[styles.stepCircle, { backgroundColor: s.status === "upcoming" ? "#E8F4F9" : "#0B6FAD" }]}>
-              {s.status === "done" ? (
-                <Ionicons name="checkmark" size={12} color="#FFF" />
-              ) : (
-                <Text style={[styles.stepNum, { color: s.status === "current" ? "#FFF" : "#5A7A8C" }]}>{s.id}</Text>
-              )}
+    <View
+      style={[styles.stepIndicatorContainer, { backgroundColor: colors.background, borderBottomColor: colors.line }]}
+      accessibilityLabel={`Step ${step} of 3: ${steps[step - 1].label}`}
+    >
+      {steps.map((s, idx) => {
+        const active = s.status !== "upcoming";
+        return (
+          <React.Fragment key={s.id}>
+            <View style={styles.stepItem}>
+              <View
+                style={[
+                  styles.stepCircle,
+                  active
+                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                    : { backgroundColor: colors.cloud, borderColor: colors.line },
+                ]}
+              >
+                {s.status === "done" ? (
+                  <Ionicons name="checkmark" size={12} color={colors.primaryForeground} />
+                ) : (
+                  <Text style={[styles.stepNum, { color: active ? colors.primaryForeground : colors.slate }]}>{s.id}</Text>
+                )}
+              </View>
+              <Text
+                style={[
+                  styles.stepLabel,
+                  {
+                    color: s.status === "upcoming" ? colors.slate : colors.foreground,
+                    fontFamily: s.status === "current" ? "Inter_600SemiBold" : "Inter_500Medium",
+                  },
+                ]}
+              >
+                {s.label}
+              </Text>
             </View>
-            <Text style={[styles.stepLabel, { color: s.status === "upcoming" ? "#5A7A8C" : "#0B6FAD", fontFamily: s.status === "current" ? "Inter_600SemiBold" : "Inter_400Regular" }]}>
-              {s.label}
-            </Text>
-          </View>
-          {idx < 2 && <View style={[styles.stepLine, { backgroundColor: s.status === "done" ? "#0B6FAD" : "#D6E9F2" }]} />}
-        </React.Fragment>
-      ))}
+            {idx < 2 && <View style={[styles.stepLine, { backgroundColor: s.status === "done" ? colors.primary : colors.line }]} />}
+          </React.Fragment>
+        );
+      })}
     </View>
   );
 }
-
 // ─── Main Checkout Screen ─────────────────────────────────────────────────────
 
 export default function CheckoutScreen() {
@@ -309,7 +340,6 @@ export default function CheckoutScreen() {
   })();
   // Don't add shipping to total until address is selected — avoids confusing ₹3 total for new users
   const finalTotal = taxable + taxAmount + (activeAddress ? shippingFee : 0);
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   // ── Load admin shipping config ──
   useEffect(() => {
@@ -932,17 +962,24 @@ export default function CheckoutScreen() {
     );
   }
 
+  // Redesign: colours from the theme so dark mode works; red-orange is too dark
+  // to read on the navy card, so dark mode uses orange for delete actions.
+  const removeColor = colors.isDark ? colors.orange : colors.destructive;
+  const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
   if (items.length === 0) {
     return (
-      <View style={[styles.empty, { backgroundColor: colors.background, paddingTop: topPad + 20 }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-        </Pressable>
-        <Ionicons name="cart" size={48} color={colors.mutedForeground} />
-        <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Your cart is empty</Text>
-        <Pressable style={[styles.shopBtn, { backgroundColor: "#0B6FAD" }]} onPress={() => router.push("/(tabs)/store")}>
-          <Text style={styles.shopBtnText}>Browse Store</Text>
-        </Pressable>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <ScreenHeader title="Checkout" />
+        <EmptyState
+          icon="cart-outline"
+          title="Your cart is empty"
+          message="Add a kit to your cart to check out."
+          actionLabel="Browse kits"
+          onAction={() => router.push("/(tabs)/store")}
+          tint="peach"
+          style={{ flex: 1, paddingVertical: 80 }}
+        />
       </View>
     );
   }
@@ -950,14 +987,7 @@ export default function CheckoutScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        {/* Header */}
-        <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-          <Pressable onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-          </Pressable>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>Checkout</Text>
-          <View style={{ width: 22 }} />
-        </View>
+        <ScreenHeader title="Checkout" border={false} />
 
         {/* Step Indicator — updates dynamically */}
         <StepIndicator step={currentStep} />
@@ -968,8 +998,8 @@ export default function CheckoutScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* ── Order Summary ── */}
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Order Summary</Text>
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]} accessibilityRole="header">Order summary</Text>
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outline }]}>
             {items.map((item) => (
               <View key={item.product.id} style={styles.orderItem}>
                 <Image
@@ -980,44 +1010,60 @@ export default function CheckoutScreen() {
                         : item.product.thumbnail
                       : require("@/assets/images/courses/course_robotics.webp")
                   }
-                  style={styles.itemThumbnail}
+                  style={[styles.itemThumbnail, { borderColor: colors.line, backgroundColor: colors.cloud }]}
                 />
                 <View style={styles.itemInfo}>
                   <Text style={[styles.orderItemName, { color: colors.foreground }]} numberOfLines={1}>
                     {item.product.title}
                   </Text>
-                  <Text style={[styles.orderItemPrice, { color: colors.foreground }]}>₹{item.product.price}</Text>
+                  <Text style={[styles.orderItemPrice, { color: colors.foreground }]}>{inr(item.product.price)}</Text>
                 </View>
-                <View style={[styles.controlsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Pressable onPress={() => decrementQuantity(String(item.product.id))} style={styles.controlBtn} hitSlop={8}>
-                    <Ionicons name={item.quantity <= 1 ? "trash" : "remove"} size={14} color={item.quantity <= 1 ? "#ef4444" : colors.foreground} />
+                <View style={[styles.controlsContainer, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+                  <Pressable
+                    onPress={() => decrementQuantity(String(item.product.id))}
+                    style={styles.controlBtn}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      item.quantity <= 1
+                        ? `Remove ${item.product.title} from cart`
+                        : `Decrease quantity of ${item.product.title}`
+                    }
+                  >
+                    <Ionicons name={item.quantity <= 1 ? "trash-outline" : "remove"} size={14} color={item.quantity <= 1 ? removeColor : colors.foreground} />
                   </Pressable>
-                  <Text style={[styles.qtyText, { color: colors.foreground }]}>{item.quantity}</Text>
-                  <Pressable onPress={() => addToCart(item.product)} style={styles.controlBtn} hitSlop={8}>
+                  <Text style={[styles.qtyText, { color: colors.foreground }]} accessibilityLabel={`Quantity ${item.quantity}`}>{item.quantity}</Text>
+                  <Pressable
+                    onPress={() => addToCart(item.product)}
+                    style={styles.controlBtn}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Increase quantity of ${item.product.title}`}
+                  >
                     <Ionicons name="add" size={14} color={colors.foreground} />
                   </Pressable>
                 </View>
               </View>
             ))}
 
-            <View style={[styles.totalRow, { borderTopColor: "#D6E9F2" }]}>
+            <View style={[styles.totalRow, { borderTopColor: colors.line }]}>
               <Text style={[styles.totalLabel, { color: colors.foreground }]}>Subtotal</Text>
-              <Text style={[styles.totalAmount, { color: colors.foreground }]}>₹{total}</Text>
+              <Text style={[styles.totalAmount, { color: colors.foreground }]}>{inr(total)}</Text>
             </View>
             {appliedPromo && (
               <View style={styles.discountRow}>
-                <Text style={styles.discountLabel}>Coupon ({appliedPromo.code}) — {appliedPromo.label}</Text>
-                <Text style={styles.discountAmount}>-₹{discount}</Text>
+                <Text style={[styles.discountLabel, { color: colors.sproutInk }]}>Coupon ({appliedPromo.code}) — {appliedPromo.label}</Text>
+                <Text style={[styles.discountAmount, { color: colors.sproutInk }]}>-{inr(discount)}</Text>
               </View>
             )}
             <View style={styles.discountRow}>
-              <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>GST</Text>
-              <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>+₹{taxAmount}</Text>
+              <Text style={[styles.summaryLabel, { color: colors.slate }]}>GST</Text>
+              <Text style={[styles.summaryLabel, { color: colors.slate }]}>+{inr(taxAmount)}</Text>
             </View>
             {hasPhysical && (
               <View style={styles.discountRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>
+                  <Text style={[styles.summaryLabel, { color: colors.slate }]}>
                     {!activeAddress
                       ? "Shipping"
                       : shippingLoading
@@ -1031,85 +1077,106 @@ export default function CheckoutScreen() {
                               : "Shipping"}
                   </Text>
                   {shiprocketRate?.source === "shiprocket" && shiprocketRate.estimatedDays && activeAddress ? (
-                    <Text style={{ fontSize: 11, color: "#10B981", fontFamily: "Inter_400Regular", marginTop: 2 }}>
+                    <Text style={{ fontSize: 11, color: colors.sproutInk, fontFamily: "Inter_500Medium", marginTop: 2 }}>
                       ✓ Est. delivery: {shiprocketRate.estimatedDays}
                     </Text>
                   ) : null}
                 </View>
                 {!activeAddress ? (
-                  <View style={styles.addAddressBadge}>
-                    <Text style={styles.addAddressBadgeText}>📍 Add address</Text>
+                  <View style={[styles.addAddressBadge, { backgroundColor: colors.ice }]}>
+                    <Ionicons name="location-outline" size={12} color={colors.iceInk} />
+                    <Text style={[styles.addAddressBadgeText, { color: colors.iceInk }]}>Add address</Text>
                   </View>
                 ) : (
-                  <Text style={[styles.totalLabel, { color: shippingFee === 0 ? "#10B981" : colors.mutedForeground }]}>
+                  <Text style={[styles.summaryLabel, { color: shippingFee === 0 ? colors.sproutInk : colors.slate }]}>
                     {shippingLoading
                       ? "..."
                       : shippingFee === 0
                         ? "Free"
-                        : `+₹${shippingFee}`}
+                        : `+${inr(shippingFee)}`}
                   </Text>
                 )}
               </View>
             )}
-            <View style={[styles.totalRow, { borderTopColor: "#D6E9F2" }]}>
+            <View style={[styles.totalRow, { borderTopColor: colors.line }]}>
               <Text style={[styles.totalLabel, { color: colors.foreground }]}>Total</Text>
-              <Text style={[styles.totalAmount, { color: colors.foreground }]}>₹{finalTotal}</Text>
+              <Text style={[styles.totalAmount, { color: colors.foreground }]}>{inr(finalTotal)}</Text>
             </View>
           </View>
 
           {/* ── Promo Code ── */}
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Promo Code</Text>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]} accessibilityRole="header">Promo code</Text>
           {appliedPromo ? (
-            <View style={[styles.promoApplied, { backgroundColor: "#DCF7F4", borderColor: "#17E5D3" }]}>
-              <Ionicons name="checkmark-circle" size={16} color="#0B6FAD" />
-              <Text style={styles.promoAppliedText}>{appliedPromo.code} — {appliedPromo.label} applied!</Text>
-              <Pressable onPress={() => { setAppliedPromo(null); setPromoCode(""); }} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color="#0B6FAD" />
+            <View style={[styles.promoApplied, { backgroundColor: colors.mint, borderColor: colors.mintInk }]}>
+              <Ionicons name="checkmark-circle" size={16} color={colors.mintInk} />
+              <Text style={[styles.promoAppliedText, { color: colors.mintInk }]}>{appliedPromo.code} — {appliedPromo.label} applied!</Text>
+              <Pressable
+                onPress={() => { setAppliedPromo(null); setPromoCode(""); }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove promo code ${appliedPromo.code}`}
+              >
+                <Ionicons name="close-circle" size={18} color={colors.mintInk} />
               </Pressable>
             </View>
           ) : (
             <View style={styles.promoRow}>
-              <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: promoError ? "#DC2626" : colors.border, flex: 1 }]}>
+              <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: promoError ? colors.peachInk : colors.line, flex: 1 }]}>
                 <TextInput
                   style={[styles.input, { color: colors.foreground }]}
                   value={promoCode}
                   onChangeText={(t) => { setPromoCode(t.toUpperCase()); setPromoError(""); }}
                   placeholder="Enter promo code"
-                  placeholderTextColor={colors.mutedForeground}
+                  placeholderTextColor={colors.slate}
                   autoCapitalize="characters"
+                  accessibilityLabel="Promo code"
                 />
               </View>
-              <Pressable style={[styles.promoBtn, { opacity: promoLoading ? 0.7 : 1 }]} onPress={handleApplyPromo} disabled={promoLoading}>
-                {promoLoading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.promoBtnText}>Apply</Text>}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.promoBtn,
+                  { backgroundColor: colors.navy, borderColor: colors.outline, opacity: promoLoading ? 0.7 : pressed ? 0.85 : 1 },
+                ]}
+                onPress={handleApplyPromo}
+                disabled={promoLoading}
+                accessibilityRole="button"
+                accessibilityLabel="Apply promo code"
+              >
+                {promoLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text style={styles.promoBtnText}>Apply</Text>}
               </Pressable>
             </View>
           )}
-          {promoError ? <Text style={styles.promoError}>{promoError}</Text> : null}
+          {promoError ? <Text style={[styles.promoError, { color: colors.peachInk }]} accessibilityRole="alert">{promoError}</Text> : null}
 
           {/* ── Shipping Address (physical items) ── */}
           {hasPhysical ? (
             <>
               <View style={styles.sectionHeaderRow}>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Shipping Address</Text>
-                <Pressable onPress={() => { resetAddressForm(); setShowAddressForm(true); }} style={styles.addAddrBtn}>
-                  <Ionicons name="add" size={14} color="#0B6FAD" />
-                  <Text style={[styles.addAddrBtnText, { color: "#0B6FAD" }]}>Add New</Text>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 0, marginBottom: 0 }]} accessibilityRole="header">Shipping address</Text>
+                <Pressable
+                  onPress={() => { resetAddressForm(); setShowAddressForm(true); }}
+                  style={styles.addAddrBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add new address"
+                >
+                  <Ionicons name="add" size={16} color={colors.teal} />
+                  <Text style={[styles.addAddrBtnText, { color: colors.teal }]}>Add new</Text>
                 </Pressable>
               </View>
 
               {addresses.length === 0 ? (
-                <View style={[styles.emptyAddressesCard, { borderColor: colors.border }]}>
-                  <Ionicons name="location-outline" size={28} color={colors.mutedForeground} style={{ marginBottom: 8 }} />
-                  <Text style={[styles.emptyAddressesText, { color: colors.mutedForeground }]}>
+                <View style={[styles.emptyAddressesCard, { borderColor: colors.line }]}>
+                  <Ionicons name="location-outline" size={28} color={colors.slate} style={{ marginBottom: 4 }} />
+                  <Text style={[styles.emptyAddressesText, { color: colors.slate }]}>
                     No saved addresses. Add one to continue.
                   </Text>
-                  <Pressable
+                  <MFButton
+                    title="Add address"
+                    variant="navy"
+                    icon={<Ionicons name="add" size={16} color="#FFFFFF" />}
                     onPress={() => { resetAddressForm(); setShowAddressForm(true); }}
-                    style={[styles.addFirstAddrBtn, { backgroundColor: "#0B6FAD" }]}
-                  >
-                    <Ionicons name="add" size={16} color="#FFF" />
-                    <Text style={styles.addFirstAddrBtnText}>Add Address</Text>
-                  </Pressable>
+                    style={{ marginTop: 4 }}
+                  />
                 </View>
               ) : (
                 addresses.map((addr) => {
@@ -1121,12 +1188,15 @@ export default function CheckoutScreen() {
                         setSelectedAddressId(String(addr.id));
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                       }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isSelected, checked: isSelected }}
+                      accessibilityLabel={`${addr.full_name}, ${addr.address_line1}, ${addr.city}`}
                       style={[
                         styles.addressCard,
                         {
-                          backgroundColor: isSelected ? "#0B6FAD" : colors.card,
-                          borderColor: isSelected ? "#0B6FAD" : colors.border,
-                          borderWidth: isSelected ? 2.5 : 1.2,
+                          backgroundColor: isSelected ? colors.mint : colors.card,
+                          borderColor: isSelected ? colors.outline : colors.line,
+                          borderWidth: 2,
                         },
                       ]}
                     >
@@ -1135,62 +1205,76 @@ export default function CheckoutScreen() {
                         <Ionicons
                           name={isSelected ? "checkmark-circle" : "ellipse-outline"}
                           size={24}
-                          color={isSelected ? "#FFFFFF" : colors.mutedForeground}
+                          color={isSelected ? colors.mintInk : colors.slate}
                         />
                       </View>
 
                       <View style={{ flex: 1 }}>
                         <View style={styles.addressCardHeader}>
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                            <Text style={[styles.addressName, { color: isSelected ? "#FFF" : colors.foreground }]}>
+                            <Text style={[styles.addressName, { color: colors.foreground }]}>
                               {addr.full_name}
                             </Text>
                             {addr.is_default && (
-                              <View style={[styles.defaultBadge, { backgroundColor: isSelected ? "#FFFFFF" : "#0B6FAD" }]}>
-                                <Text style={[styles.defaultBadgeText, { color: isSelected ? "#0B6FAD" : "#FFF" }]}>Default</Text>
+                              <View style={[styles.defaultBadge, { backgroundColor: colors.foreground }]}>
+                                <Text style={[styles.defaultBadgeText, { color: colors.background }]}>Default</Text>
                               </View>
                             )}
                           </View>
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                            <Pressable onPress={() => handleEditAddress(addr)} hitSlop={8}>
-                              <Ionicons name="create-outline" size={18} color={isSelected ? "#FFFFFF" : "#0B6FAD"} />
+                            <Pressable
+                              onPress={() => handleEditAddress(addr)}
+                              hitSlop={8}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Edit address of ${addr.full_name}`}
+                            >
+                              <Ionicons name="create-outline" size={18} color={colors.teal} />
                             </Pressable>
-                            <Pressable onPress={() => handleDeleteAddress(addr)} hitSlop={12} style={{ padding: 4 }}>
-                              <Ionicons name="trash-outline" size={18} color={isSelected ? "#FFBCBC" : "#EF4444"} />
+                            <Pressable
+                              onPress={() => handleDeleteAddress(addr)}
+                              hitSlop={12}
+                              style={{ padding: 4 }}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Delete address of ${addr.full_name}`}
+                            >
+                              <Ionicons name="trash-outline" size={18} color={removeColor} />
                             </Pressable>
                           </View>
                         </View>
 
-                        <Text style={[styles.addressText, { color: isSelected ? "rgba(255,255,255,0.9)" : colors.foreground, marginTop: 6 }]}>
+                        <Text style={[styles.addressText, { color: colors.bodySlate, marginTop: 6 }]}>
                           {addr.address_line1}{addr.address_line2 ? `, ${addr.address_line2}` : ""}
                         </Text>
-                        <Text style={[styles.addressText, { color: isSelected ? "rgba(255,255,255,0.9)" : colors.mutedForeground }]}>
+                        <Text style={[styles.addressText, { color: colors.slate }]}>
                           {addr.city}, {addr.state} — {addr.postal_code}
                         </Text>
-                        <Text style={[styles.addressText, { color: isSelected ? "#FFF" : colors.foreground, marginTop: 4, fontFamily: "Inter_600SemiBold" }]}>
-                          📱 +91 {addr.phone}
-                        </Text>
+                        <View style={styles.phoneRow}>
+                          <Ionicons name="call-outline" size={13} color={colors.foreground} />
+                          <Text style={[styles.addressText, { color: colors.foreground, fontFamily: "Inter_600SemiBold" }]}>
+                            +91 {addr.phone}
+                          </Text>
+                        </View>
 
                         {/* FIX: Show live Shiprocket rate inline on selected card */}
                         {isSelected && (
                           <View style={styles.shippingBadgeRow}>
                             {shippingLoading ? (
-                              <View style={styles.shippingBadge}>
-                                <ActivityIndicator size="small" color="#0B6FAD" style={{ marginRight: 6 }} />
-                                <Text style={styles.shippingBadgeText}>Calculating shipping...</Text>
+                              <View style={[styles.shippingBadge, { backgroundColor: colors.card, borderColor: colors.line }]}>
+                                <ActivityIndicator size="small" color={colors.teal} style={{ marginRight: 6 }} />
+                                <Text style={[styles.shippingBadgeText, { color: colors.slate }]}>Calculating shipping...</Text>
                               </View>
                             ) : shiprocketRate?.source === "shiprocket" ? (
-                              <View style={[styles.shippingBadge, { backgroundColor: "#E8F8F0", borderColor: "#10B981" }]}>
-                                <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-                                <Text style={[styles.shippingBadgeText, { color: "#065F46" }]}>
-                                  {shiprocketRate.courierName} • ₹{shiprocketRate.fee} • {shiprocketRate.estimatedDays}
+                              <View style={[styles.shippingBadge, { backgroundColor: colors.sprout, borderColor: colors.sproutInk }]}>
+                                <Ionicons name="checkmark-circle" size={14} color={colors.sproutInk} />
+                                <Text style={[styles.shippingBadgeText, { color: colors.sproutInk }]}>
+                                  {shiprocketRate.courierName} • {shippingFee === 0 ? "Free" : inr(shiprocketRate.fee ?? 0)} • {shiprocketRate.estimatedDays}
                                 </Text>
                               </View>
                             ) : (
-                              <View style={[styles.shippingBadge, { backgroundColor: "#EFF6FF", borderColor: "#93C5FD" }]}>
-                                <Ionicons name="car-outline" size={14} color="#3B82F6" />
-                                <Text style={[styles.shippingBadgeText, { color: "#1D4ED8" }]}>
-                                  Standard Delivery • ₹{fallbackShippingFee}
+                              <View style={[styles.shippingBadge, { backgroundColor: colors.ice, borderColor: colors.iceInk }]}>
+                                <Ionicons name="car-outline" size={14} color={colors.iceInk} />
+                                <Text style={[styles.shippingBadgeText, { color: colors.iceInk }]}>
+                                  Standard delivery • {shippingFee === 0 ? "Free" : inr(fallbackShippingFee)}
                                 </Text>
                               </View>
                             )}
@@ -1204,21 +1288,22 @@ export default function CheckoutScreen() {
             </>
           ) : (
             <>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Contact Details</Text>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]} accessibilityRole="header">Contact details</Text>
               {[
                 { label: "Full Name", value: name, setter: setName, placeholder: "Your full name", keyboard: "default" as const },
                 { label: "Phone", value: phone, setter: setPhone, placeholder: "10-digit mobile number", keyboard: "phone-pad" as const },
               ].map((field) => (
                 <View key={field.label} style={styles.fieldGroup}>
                   <Text style={[styles.label, { color: colors.foreground }]}>{field.label}</Text>
-                  <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.line }]}>
                     <TextInput
                       style={[styles.input, { color: colors.foreground }]}
                       value={field.value}
                       onChangeText={field.setter}
                       placeholder={field.placeholder}
-                      placeholderTextColor={colors.mutedForeground}
+                      placeholderTextColor={colors.slate}
                       keyboardType={field.keyboard}
+                      accessibilityLabel={field.label}
                     />
                   </View>
                 </View>
@@ -1230,51 +1315,54 @@ export default function CheckoutScreen() {
           {isShippingReady && (
             <>
               <View style={styles.paymentSectionHeader}>
-                <View style={[styles.stepCircle, { backgroundColor: "#0B6FAD", width: 24, height: 24, borderRadius: 12 }]}>
-                  <Text style={[styles.stepNum, { color: "#FFF", fontSize: 13 }]}>3</Text>
+                <View style={[styles.stepCircle, { backgroundColor: colors.primary, borderColor: colors.primary, width: 24, height: 24, borderRadius: 12 }]}>
+                  <Text style={[styles.stepNum, { color: colors.primaryForeground, fontSize: 13 }]}>3</Text>
                 </View>
-                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 0, marginBottom: 0 }]}>Payment</Text>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 0, marginBottom: 0 }]} accessibilityRole="header">Payment</Text>
               </View>
 
-              <View style={[styles.paymentCard, { backgroundColor: "#EFF6FF", borderColor: "#0B6FAD" }]}>
+              <View style={[styles.paymentCard, { backgroundColor: colors.card, borderColor: colors.outline }]}>
                 <View style={styles.paymentCardRow}>
-                  <Ionicons name="card" size={22} color="#0B6FAD" />
+                  <View style={[styles.paymentIcon, { backgroundColor: colors.mint }]}>
+                    <Ionicons name="card-outline" size={20} color={colors.mintInk} />
+                  </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.paymentText, { color: "#0B6FAD" }]}>Pay via Razorpay</Text>
-                    <Text style={[styles.paymentSubText, { color: "#3B82F6" }]}>
+                    <Text style={[styles.paymentText, { color: colors.foreground }]}>Pay via Razorpay</Text>
+                    <Text style={[styles.paymentSubText, { color: colors.slate }]}>
                       UPI · Debit / Credit Card · Net Banking · Wallets
                     </Text>
                   </View>
-                  <Ionicons name="lock-closed" size={16} color="#10B981" />
+                  <Ionicons name="lock-closed" size={16} color={colors.sproutInk} />
                 </View>
 
-                {/* Summary before pay */}
-                <View style={[styles.paymentSummary, { borderTopColor: "#BFDBFE" }]}>
+                {/* Summary before pay. Rows add up to "You pay": the subtotal is
+                    shown before the coupon, and the coupon as its own row. */}
+                <View style={[styles.paymentSummary, { borderTopColor: colors.line }]}>
                   <View style={styles.paymentSummaryRow}>
-                    <Text style={styles.paymentSummaryLabel}>Subtotal</Text>
-                    <Text style={styles.paymentSummaryValue}>₹{taxable}</Text>
+                    <Text style={[styles.paymentSummaryLabel, { color: colors.slate }]}>Subtotal</Text>
+                    <Text style={[styles.paymentSummaryValue, { color: colors.foreground }]}>{inr(total)}</Text>
                   </View>
+                  {discount > 0 && (
+                    <View style={styles.paymentSummaryRow}>
+                      <Text style={[styles.paymentSummaryLabel, { color: colors.sproutInk }]}>Discount</Text>
+                      <Text style={[styles.paymentSummaryValue, { color: colors.sproutInk }]}>-{inr(discount)}</Text>
+                    </View>
+                  )}
                   {taxAmount > 0 && (
                     <View style={styles.paymentSummaryRow}>
-                      <Text style={styles.paymentSummaryLabel}>GST</Text>
-                      <Text style={styles.paymentSummaryValue}>₹{taxAmount}</Text>
+                      <Text style={[styles.paymentSummaryLabel, { color: colors.slate }]}>GST</Text>
+                      <Text style={[styles.paymentSummaryValue, { color: colors.foreground }]}>{inr(taxAmount)}</Text>
                     </View>
                   )}
                   {shippingFee > 0 && (
                     <View style={styles.paymentSummaryRow}>
-                      <Text style={styles.paymentSummaryLabel}>Shipping</Text>
-                      <Text style={styles.paymentSummaryValue}>₹{shippingFee}</Text>
+                      <Text style={[styles.paymentSummaryLabel, { color: colors.slate }]}>Shipping</Text>
+                      <Text style={[styles.paymentSummaryValue, { color: colors.foreground }]}>{inr(shippingFee)}</Text>
                     </View>
                   )}
-                  {discount > 0 && (
-                    <View style={styles.paymentSummaryRow}>
-                      <Text style={[styles.paymentSummaryLabel, { color: "#10B981" }]}>Discount</Text>
-                      <Text style={[styles.paymentSummaryValue, { color: "#10B981" }]}>-₹{discount}</Text>
-                    </View>
-                  )}
-                  <View style={[styles.paymentSummaryRow, styles.paymentTotalRow]}>
-                    <Text style={styles.paymentTotalLabel}>You Pay</Text>
-                    <Text style={styles.paymentTotalValue}>₹{finalTotal}</Text>
+                  <View style={[styles.paymentSummaryRow, styles.paymentTotalRow, { borderTopColor: colors.line }]}>
+                    <Text style={[styles.paymentTotalLabel, { color: colors.foreground }]}>You pay</Text>
+                    <Text style={[styles.paymentTotalValue, { color: colors.foreground }]}>{inr(finalTotal)}</Text>
                   </View>
                 </View>
               </View>
@@ -1283,9 +1371,9 @@ export default function CheckoutScreen() {
 
           {/* ── Hint when shipping not ready ── */}
           {!isShippingReady && hasPhysical && (
-            <View style={[styles.shippingHintCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Ionicons name="information-circle-outline" size={20} color={colors.mutedForeground} />
-              <Text style={[styles.shippingHintText, { color: colors.mutedForeground }]}>
+            <View style={[styles.shippingHintCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
+              <Ionicons name="information-circle-outline" size={20} color={colors.slate} />
+              <Text style={[styles.shippingHintText, { color: colors.slate }]}>
                 Select a shipping address above to proceed to payment
               </Text>
             </View>
@@ -1294,20 +1382,21 @@ export default function CheckoutScreen() {
         </ScrollView>
 
         {/* ── Bottom CTA — only show Slide to Pay when ready ── */}
-        <View style={[styles.cta, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: Platform.OS === "web" ? 20 : insets.bottom + 8 }]}>
+        <View style={[styles.cta, { backgroundColor: colors.card, borderTopColor: colors.outline, paddingBottom: Platform.OS === "web" ? 20 : insets.bottom + 8 }]}>
           {isShippingReady ? (
             <SlideToPayButton amount={finalTotal} onSlideComplete={handlePay} loading={loading} />
           ) : (
-            <View style={[styles.disabledPayBtn, { backgroundColor: colors.muted }]}>
-              <Ionicons name="lock-closed" size={16} color={colors.mutedForeground} />
-              <Text style={[styles.disabledPayBtnText, { color: colors.mutedForeground }]}>
+            <View style={[styles.disabledPayBtn, { backgroundColor: colors.cloud, borderColor: colors.line }]}>
+              <Ionicons name="lock-closed" size={16} color={colors.slate} />
+              <Text style={[styles.disabledPayBtnText, { color: colors.slate }]}>
                 {hasPhysical ? "Select shipping address to pay" : "Fill contact details to pay"}
               </Text>
             </View>
           )}
-          <Text style={[styles.secureNote, { color: colors.mutedForeground }]}>
-            <Ionicons name="lock-closed" size={11} color={colors.mutedForeground} /> Secured by Razorpay · 100% Safe
-          </Text>
+          <View style={styles.secureRow}>
+            <Ionicons name="lock-closed" size={11} color={colors.slate} />
+            <Text style={[styles.secureNote, { color: colors.slate }]}>Payments secured by Razorpay</Text>
+          </View>
         </View>
       </View>
 
@@ -1333,9 +1422,9 @@ export default function CheckoutScreen() {
       <Modal visible={showAddressForm} transparent animationType="slide" onRequestClose={() => setShowAddressForm(false)}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>
-                {editingAddressId ? "Edit Address" : "Add New Address"}
+            <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+              <Text style={[styles.modalTitle, { color: colors.foreground }]} accessibilityRole="header">
+                {editingAddressId ? "Edit address" : "Add new address"}
               </Text>
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
                 {[
@@ -1347,13 +1436,14 @@ export default function CheckoutScreen() {
                 ].map((field) => (
                   <View key={field.label} style={styles.fieldGroup}>
                     <Text style={[styles.label, { color: colors.foreground }]}>{field.label}</Text>
-                    <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.line }]}>
                       <TextInput
                         style={[styles.input, { color: colors.foreground }]}
                         value={field.value}
                         onChangeText={field.setter}
                         placeholder={field.placeholder}
-                        placeholderTextColor={colors.mutedForeground}
+                        placeholderTextColor={colors.slate}
+                        accessibilityLabel={field.label}
                       />
                     </View>
                   </View>
@@ -1361,19 +1451,20 @@ export default function CheckoutScreen() {
 
                 <View style={styles.fieldGroup}>
                   <Text style={[styles.label, { color: colors.foreground }]}>Pincode</Text>
-                  <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.line }]}>
                     <TextInput
                       style={[styles.input, { color: colors.foreground }]}
                       value={formPostalCode}
                       onChangeText={(t) => setFormPostalCode(t.replace(/\D/g, "").slice(0, 6))}
                       placeholder="6-digit pincode"
-                      placeholderTextColor={colors.mutedForeground}
+                      placeholderTextColor={colors.slate}
                       keyboardType="numeric"
                       maxLength={6}
+                      accessibilityLabel="Pincode"
                     />
                   </View>
                   {formPostalCode.length > 0 && formPostalCode.length < 6 && (
-                    <Text style={{ fontSize: 11, color: "#EF4444", marginTop: 4 }}>
+                    <Text style={{ fontSize: 12, color: colors.peachInk, fontFamily: "Inter_500Medium", marginTop: 4 }}>
                       {6 - formPostalCode.length} more digits needed
                     </Text>
                   )}
@@ -1381,30 +1472,29 @@ export default function CheckoutScreen() {
 
                 <View style={styles.fieldGroup}>
                   <Text style={[styles.label, { color: colors.foreground }]}>Phone</Text>
-                  <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.border, flexDirection: "row", alignItems: "center" }]}>
-                    <Text style={[styles.input, { color: colors.mutedForeground, marginRight: 4 }]}>+91</Text>
+                  <View style={[styles.inputWrapper, { backgroundColor: colors.card, borderColor: colors.line, flexDirection: "row", alignItems: "center" }]}>
+                    <Text style={[styles.input, { color: colors.slate, marginRight: 4 }]}>+91</Text>
                     <TextInput
                       style={[styles.input, { flex: 1, color: colors.foreground }]}
                       value={formPhone.replace(/^\+91/, "")}
                       onChangeText={(t) => setFormPhone("+91" + t.replace(/\D/g, "").slice(0, 10))}
                       placeholder="10-digit number"
-                      placeholderTextColor={colors.mutedForeground}
+                      placeholderTextColor={colors.slate}
                       keyboardType="phone-pad"
                       maxLength={10}
+                      accessibilityLabel="Phone number"
                     />
                   </View>
                 </View>
               </ScrollView>
               <View style={styles.modalBtnRow}>
-                <Pressable style={[styles.modalBtn, { backgroundColor: "#0B6FAD" }]} onPress={handleSaveAddress}>
-                  <Text style={styles.modalBtnText}>Save Address</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.modalBtn, { backgroundColor: colors.muted }]}
+                <MFButton
+                  title="Cancel"
+                  variant="secondary"
                   onPress={() => { setShowAddressForm(false); resetAddressForm(); }}
-                >
-                  <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
-                </Pressable>
+                  style={{ flex: 1 }}
+                />
+                <MFButton title="Save" accessibilityLabel="Save address" variant="primary" onPress={handleSaveAddress} style={{ flex: 1 }} />
               </View>
             </View>
           </View>
@@ -1416,96 +1506,89 @@ export default function CheckoutScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  empty: { flex: 1, alignItems: "center", paddingHorizontal: 24, gap: 16 },
-  backBtn: { alignSelf: "flex-start", marginBottom: 32 },
-  emptyTitle: { fontSize: 20, fontFamily: "Fredoka_700Bold" },
-  shopBtn: { paddingHorizontal: 24, paddingVertical: 14, borderRadius: 24 },
-  shopBtnText: { fontSize: 15, fontFamily: "Fredoka_600SemiBold", color: "#FFF" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 12, borderBottomWidth: 1 },
-  headerTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
-  sectionTitle: { fontSize: 17, fontFamily: "Fredoka_700Bold", marginTop: 8, marginBottom: 10 },
-  card: { borderRadius: 16, borderWidth: 1.5, padding: 14, gap: 10, marginBottom: 4 },
-  orderItem: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  itemThumbnail: { width: 48, height: 48, borderRadius: 8 },
+  sectionTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold", marginTop: 16, marginBottom: 10 },
+  card: { borderRadius: 18, borderWidth: 2, padding: 14, gap: 10, marginBottom: 4 },
+  orderItem: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  itemThumbnail: { width: 48, height: 48, borderRadius: 10, borderWidth: 1 },
   itemInfo: { flex: 1, gap: 2 },
-  controlsContainer: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 2 },
+  controlsContainer: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   controlBtn: { padding: 4 },
   qtyText: { fontSize: 13, fontFamily: "Inter_600SemiBold", minWidth: 16, textAlign: "center" },
   orderItemName: { fontSize: 14, fontFamily: "Fredoka_600SemiBold", flex: 1 },
-  orderItemPrice: { fontSize: 14, fontWeight: "800" },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", paddingTop: 12, borderTopWidth: 1.5, marginTop: 4 },
+  orderItemPrice: { fontSize: 14, fontFamily: "Fredoka_700Bold" },
+  totalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 12, borderTopWidth: 1.5, marginTop: 4 },
   totalLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  totalAmount: { fontSize: 18, fontWeight: "800" },
+  summaryLabel: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  totalAmount: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
   fieldGroup: { gap: 6, marginBottom: 12 },
   label: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  inputWrapper: { borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12 },
+  inputWrapper: { borderRadius: 14, borderWidth: 2, paddingHorizontal: 14, paddingVertical: 12 },
   input: { fontSize: 15, fontFamily: "Inter_400Regular" },
-  cta: { padding: 16, borderTopWidth: 1 },
-  secureNote: { textAlign: "center", fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 6 },
+  cta: { padding: 16, borderTopWidth: 2 },
+  secureRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, marginTop: 8 },
+  secureNote: { textAlign: "center", fontSize: 11, fontFamily: "Inter_500Medium" },
   promoRow: { flexDirection: "row", gap: 10, alignItems: "center", marginBottom: 4 },
-  promoBtn: { paddingHorizontal: 20, height: 48, borderRadius: 24, backgroundColor: "#0B6FAD", alignItems: "center", justifyContent: "center" },
-  promoBtnText: { fontSize: 14, fontFamily: "Fredoka_600SemiBold", color: "#fff" },
-  promoApplied: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1.5, marginBottom: 4 },
-  promoAppliedText: { flex: 1, fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#0B6FAD" },
-  promoError: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#DC2626", marginTop: 4, marginBottom: 8 },
-  discountRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
-  discountLabel: { fontSize: 13, color: "#10B981", fontFamily: "Inter_600SemiBold" },
-  discountAmount: { fontSize: 13, color: "#10B981", fontFamily: "Fredoka_700Bold" },
-  sectionHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8, marginBottom: 10 },
+  promoBtn: { paddingHorizontal: 20, height: 48, borderRadius: 999, borderWidth: 2, alignItems: "center", justifyContent: "center", minWidth: 84 },
+  promoBtnText: { fontSize: 15, fontFamily: "Fredoka_600SemiBold", color: "#FFFFFF" },
+  promoApplied: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, marginBottom: 4 },
+  promoAppliedText: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  promoError: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 4, marginBottom: 8 },
+  discountRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 4 },
+  discountLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", flex: 1 },
+  discountAmount: { fontSize: 14, fontFamily: "Fredoka_700Bold" },
+  sectionHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16, marginBottom: 10 },
   addAddrBtn: { flexDirection: "row", alignItems: "center", gap: 4, padding: 6 },
   addAddrBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   // Address cards
-  addressCard: { borderRadius: 14, marginBottom: 10, flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 16 },
+  addressCard: { borderRadius: 16, marginBottom: 10, flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 16 },
   addrSelectIcon: { paddingTop: 2 },
   addressCardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 },
   addressName: { fontSize: 15, fontFamily: "Fredoka_600SemiBold" },
-  defaultBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  defaultBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   defaultBadgeText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
   addressText: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
+  phoneRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   shippingBadgeRow: { marginTop: 10 },
-  shippingBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  shippingBadgeText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#065F46", flex: 1 },
-  emptyAddressesCard: { borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", padding: 28, alignItems: "center", justifyContent: "center", marginBottom: 10, gap: 8 },
+  shippingBadge: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
+  shippingBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", flex: 1 },
+  emptyAddressesCard: { borderRadius: 16, borderWidth: 2, borderStyle: "dashed", padding: 24, alignItems: "center", justifyContent: "center", marginBottom: 10, gap: 8 },
   emptyAddressesText: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 18 },
-  addFirstAddrBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, marginTop: 4 },
-  addFirstAddrBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#FFF" },
   // Payment section
   paymentSectionHeader: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 20, marginBottom: 10 },
-  paymentCard: { borderRadius: 16, borderWidth: 2, padding: 16, marginBottom: 8 },
+  paymentCard: { borderRadius: 18, borderWidth: 2, padding: 16, marginBottom: 8 },
   paymentCardRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 },
+  paymentIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   paymentText: { fontSize: 15, fontFamily: "Fredoka_600SemiBold" },
   paymentSubText: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  paymentSummary: { borderTopWidth: 1, paddingTop: 12, gap: 6 },
+  paymentSummary: { borderTopWidth: 1.5, paddingTop: 12, gap: 6 },
   paymentSummaryRow: { flexDirection: "row", justifyContent: "space-between" },
-  paymentSummaryLabel: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#64748B" },
-  paymentSummaryValue: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#1E293B" },
-  paymentTotalRow: { marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#BFDBFE" },
-  paymentTotalLabel: { fontSize: 16, fontFamily: "Fredoka_700Bold", color: "#0B6FAD" },
-  paymentTotalValue: { fontSize: 20, fontFamily: "Fredoka_700Bold", color: "#0B6FAD" },
+  paymentSummaryLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  paymentSummaryValue: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  paymentTotalRow: { marginTop: 6, paddingTop: 8, borderTopWidth: 1.5 },
+  paymentTotalLabel: { fontSize: 16, fontFamily: "Fredoka_700Bold" },
+  paymentTotalValue: { fontSize: 20, fontFamily: "Fredoka_700Bold" },
   // Hint card
-  shippingHintCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", padding: 16, marginTop: 12, marginBottom: 8 },
-  shippingHintText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
+  shippingHintCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, borderWidth: 2, borderStyle: "dashed", padding: 16, marginTop: 12, marginBottom: 8 },
+  shippingHintText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
   // Disabled pay button
-  disabledPayBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 28 },
-  disabledPayBtnText: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  disabledPayBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 999, borderWidth: 2 },
+  disabledPayBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   // Modal
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 20 },
-  modalContent: { width: "100%", maxWidth: 400, maxHeight: "85%", borderRadius: 20, borderWidth: 1, padding: 24, gap: 16 },
-  modalTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(15,23,42,0.55)", justifyContent: "center", alignItems: "center", padding: 20 },
+  modalContent: { width: "100%", maxWidth: 400, maxHeight: "85%", borderRadius: 24, borderWidth: 2, padding: 24, gap: 16 },
+  modalTitle: { fontSize: 20, fontFamily: "Fredoka_700Bold" },
   modalBtnRow: { flexDirection: "row", gap: 12, marginTop: 8 },
-  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  modalBtnText: { color: "#FFF", fontFamily: "Fredoka_600SemiBold", fontSize: 14 },
   // Step indicator
-  stepIndicatorContainer: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 14, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#D6E9F2" },
+  stepIndicatorContainer: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, borderBottomWidth: 1.5 },
   stepItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  stepCircle: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  stepCircle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   stepNum: { fontSize: 11, fontFamily: "Fredoka_700Bold" },
   stepLabel: { fontSize: 12 },
-  stepLine: { width: 32, height: 2, marginHorizontal: 8 },
+  stepLine: { width: 28, height: 2, marginHorizontal: 8, borderRadius: 1 },
   // Slide to pay
-  slideTrack: { width: "100%", height: 56, borderRadius: 28, overflow: "hidden", justifyContent: "center" },
-  slideThumb: { position: "absolute", left: 4, width: 48, height: 48, borderRadius: 24, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 4, elevation: 4 },
-  slideLabel: { textAlign: "center", fontSize: 15, fontFamily: "Fredoka_600SemiBold", color: "#FFF", letterSpacing: 0.5 },
-  addAddressBadge: { backgroundColor: "#EFF6FF", borderWidth: 1, borderColor: "#BFDBFE", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
-  addAddressBadgeText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#1D4ED8" },
+  slideTrack: { width: "100%", height: 58, borderRadius: 999, borderWidth: 2, overflow: "hidden", justifyContent: "center" },
+  slideThumb: { position: "absolute", left: 4, width: 48, height: 48, borderRadius: 24, borderWidth: 2, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  slideLabel: { textAlign: "center", fontSize: 16, fontFamily: "Fredoka_600SemiBold", letterSpacing: 0.3 },
+  addAddressBadge: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  addAddressBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 });

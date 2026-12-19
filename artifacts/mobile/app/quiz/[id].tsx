@@ -247,9 +247,9 @@ export default function QuizScreen() {
             {currentIndex + 1} of {questions.length}
           </Text>
         </View>
-        <View style={[styles.timer, { backgroundColor: timeLeft < 60 ? "#FEE2E2" : colors.accent }]}>
-          <Ionicons name="time" size={12} color={timeLeft < 60 ? "#DC2626" : colors.primary} />
-          <Text style={[styles.timerText, TEXT_STYLES.label, { color: timeLeft < 60 ? "#DC2626" : colors.primary, fontSize: 13 }]}>
+        <View style={[styles.timer, { backgroundColor: timeLeft < 60 ? colors.peach : colors.accent }]}>
+          <Ionicons name="time" size={12} color={timeLeft < 60 ? colors.peachInk : colors.primary} />
+          <Text style={[styles.timerText, TEXT_STYLES.label, { color: timeLeft < 60 ? colors.peachInk : colors.primary, fontSize: 13 }]}>
             {mins}:{secs.toString().padStart(2, "0")}
           </Text>
         </View>
@@ -281,7 +281,7 @@ export default function QuizScreen() {
                   accessibilityState={{ selected: idx === selectedOption, disabled: isSubmitting }}
                 >
                   <View style={[styles.optionLetter, { backgroundColor: oc.border }]}>
-                    <Text style={[styles.optionLetterText, TEXT_STYLES.label, { color: "#FFF" }]}>
+                    <Text style={[styles.optionLetterText, TEXT_STYLES.label, { color: idx === selectedOption ? colors.primaryForeground : colors.mutedForeground }]}>
                       {["A", "B", "C", "D"][idx]}
                     </Text>
                   </View>
@@ -320,16 +320,16 @@ export default function QuizScreen() {
           >
             {isSubmitting ? (
               <View style={styles.btnContent}>
-                <ActivityIndicator size="small" color="#FFF" style={{ marginRight: 8 }} />
-                <Text style={[styles.nextBtnText, TEXT_STYLES.button, { color: "#FFF" }]}>Submitting...</Text>
+                <ActivityIndicator size="small" color={colors.primaryForeground} style={{ marginRight: 8 }} />
+                <Text style={[styles.nextBtnText, TEXT_STYLES.button, { color: colors.primaryForeground }]}>Submitting...</Text>
               </View>
             ) : (
             <View style={styles.btnContent}>
-              <Ionicons name="arrow-forward" size={16} color="#FFF" style={{ marginRight: 6 }} />
-              <Text style={[styles.nextBtnText, TEXT_STYLES.button, { color: "#FFF" }]}>
+              <Ionicons name="arrow-forward" size={16} color={colors.primaryForeground} style={{ marginRight: 6 }} />
+              <Text style={[styles.nextBtnText, TEXT_STYLES.button, { color: colors.primaryForeground }]}>
                 {currentIndex === questions.length - 1 ? "Finish Quiz" : "Next Question"}
               </Text>
-              <Ionicons name="chevron-forward" size={16} color="#FFF" style={{ marginLeft: 6 }} />
+              <Ionicons name="chevron-forward" size={16} color={colors.primaryForeground} style={{ marginLeft: 6 }} />
             </View>
             )}
           </Pressable>
