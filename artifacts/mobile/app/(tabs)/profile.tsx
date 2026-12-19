@@ -27,8 +27,6 @@ import { customAuthService } from "@/lib/auth/customAuthService";
 import { AUTH_FEATURE_FLAGS } from "@/lib/auth/authFeatureFlags";
 import { useProgress } from "@/context/ProgressContext";
 import { useColors } from "@/hooks/useColors";
-import { notificationService } from "@/services/notificationService";
-import { announcementService } from "@/services/announcementService";
 import { getCourseModules } from "@/services/courseDataProvider";
 import { fetchEnrolledCourses, fetchMyEnrollmentRows } from "@/services/enrollmentService";
 import { earnedCertificatesNotCurrentlyCompleted } from "@/lib/certificateEntries";
@@ -42,7 +40,7 @@ import { productService } from "@/services/productService";
 import { useFavorites } from "@/context/FavoritesContext";
 import { getAvatarSource } from "@/constants/avatars";
 import Constants from "expo-constants";
-import { HeaderIconButton, ScreenHeader } from "@/components/ScreenHeader";
+import { ScreenHeader } from "@/components/ScreenHeader";
 import { MFButton } from "@/components/mf";
 import { useThemePreference, type ThemePreference } from "@/hooks/useThemePreference";
 
@@ -133,26 +131,9 @@ export default function ProfileScreen() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteStep, setDeleteStep] = useState<"password" | "confirm">("password");
   const [deleteError, setDeleteError] = useState("");
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
-      async function loadUnreadNotifCount() {
-        if (!user?.id) return;
-        try {
-          const lastSeen = await AsyncStorage.getItem('announcements_last_seen');
-          const [unreadCount, broadcast] = await Promise.all([
-            notificationService.getUnreadCount().catch(() => 0),
-            announcementService.getActiveAnnouncements().catch(() => []),
-          ]);
-          const unreadBroadcasts = broadcast.filter(
-            (a: any) => !lastSeen || new Date(a.created_at) > new Date(lastSeen),
-          ).length;
-          setUnreadNotifCount(unreadCount + unreadBroadcasts);
-        } catch {
-          setUnreadNotifCount(0);
-        }
-      }
       async function loadCompletedCourses() {
         if (!user?.id) {
           setCertsLoading(false);
@@ -237,7 +218,6 @@ export default function ProfileScreen() {
       loadCompletedCourses();
       loadViewedCerts();
       loadWishlistProducts();
-      loadUnreadNotifCount();
     }, [user?.id, loadWishlistProducts])
   );
 
@@ -526,14 +506,6 @@ export default function ProfileScreen() {
         variant="large"
         back={false}
         cart
-        right={
-          <HeaderIconButton
-            icon="notifications-outline"
-            onPress={() => router.push("/notifications")}
-            accessibilityLabel="Notifications"
-            badge={unreadNotifCount}
-          />
-        }
       />
 
       {/* User Banner */}

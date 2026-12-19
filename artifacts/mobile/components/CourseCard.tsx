@@ -152,6 +152,7 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
   return (
     <Sticker
       style={compact ? styles.compactCard : styles.card}
+      fill
       onPress={() => router.push({ pathname: "/course/[id]", params: { id: course.id } })}
       accessibilityLabel={course.title}
     >
@@ -233,6 +234,8 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
           <Text style={[styles.reviewCount, { color: colors.mutedForeground }]}>({course.reviews})</Text>
         </View>
         )}
+        {/* Pushes the price / progress row to the bottom so cards in a row line up. */}
+        <View style={{ flexGrow: 1 }} />
         {isEnrolled && progress > 0 ? (
           <View style={styles.progressContainerBottom}>
             <View style={[styles.thinProgressTrack, { backgroundColor: colors.muted }]}>
@@ -307,6 +310,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardContent: {
+    flexGrow: 1,
     paddingTop: 10,
     paddingHorizontal: 12,
     paddingBottom: 10,

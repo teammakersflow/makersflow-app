@@ -26,19 +26,33 @@ function OffsetShadow({ radius, offset, color }: { radius: number; offset: numbe
 
 /** Sticker card: 2px outline, 20px corners, solid 4px offset shadow. */
 export function Sticker({
-  children, style, contentStyle, onPress, radius = 20, offset = 4, accessibilityLabel,
+  children, style, contentStyle, onPress, radius = 20, offset = 4, accessibilityLabel, fill,
 }: {
   children: React.ReactNode; style?: StyleProp<ViewStyle>; contentStyle?: StyleProp<ViewStyle>;
   onPress?: () => void; radius?: number; offset?: number; accessibilityLabel?: string;
+  /** Grow to the height the row gives it, so cards in one row line up. */
+  fill?: boolean;
 }) {
   const c = useColors();
+  // Room for the shadow. A side-specific margin beats marginHorizontal /
+  // marginVertical / margin in React Native, so a plain `marginRight: offset`
+  // here wiped out a caller's `marginHorizontal: 20` on the right: those cards
+  // sat 4px from the screen edge. Add the shadow to the caller's spacing
+  // instead. A caller's own marginRight / marginBottom is kept as given.
+  const flat = StyleSheet.flatten(style) ?? {};
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  const room = {
+    marginRight: flat.marginRight ?? num(flat.marginHorizontal ?? flat.margin) + offset,
+    marginBottom: flat.marginBottom ?? num(flat.marginVertical ?? flat.margin) + offset,
+  };
   const body = (pressed: boolean) => (
-    <View style={[{ marginRight: offset, marginBottom: offset }, style]}>
+    <View style={[style, room, fill && { flexGrow: 1 }]}>
       <OffsetShadow radius={radius} offset={offset} color={c.outline} />
       <View
         style={[
           { borderRadius: radius, borderWidth: 2, borderColor: c.outline, backgroundColor: c.card, overflow: "hidden" },
           pressed && { transform: [{ translateX: offset / 2 }, { translateY: offset / 2 }] },
+          fill && { flexGrow: 1 },
           contentStyle,
         ]}
       >
@@ -48,7 +62,7 @@ export function Sticker({
   );
   if (!onPress) return body(false);
   return (
-    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={fill ? { flexGrow: 1 } : undefined}>
       {({ pressed }) => body(pressed)}
     </Pressable>
   );

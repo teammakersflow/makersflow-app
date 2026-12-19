@@ -664,7 +664,7 @@ export default function RegisterScreen() {
                 }}
                 onFocus={() => setPhoneFocused(true)}
                 onBlur={() => setPhoneFocused(false)}
-                placeholder="98765 43210"
+                placeholder="10-digit mobile number"
                 placeholderTextColor={colors.mutedForeground}
                 keyboardType="number-pad"
                 maxLength={10}

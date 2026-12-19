@@ -105,6 +105,7 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
       style={[styles.card, gridMode && styles.gridCard]}
       contentStyle={{ backgroundColor: colors.card }}
       radius={18}
+      fill
       onPress={() => router.push({ pathname: "/store/[id]", params: { id: product.id } })}
       accessibilityLabel={`${product.title}, ₹${product.price}${product.inStock ? "" : ", out of stock"}`}
     >
@@ -224,6 +225,8 @@ export const ProductCard = React.memo(function ProductCard({ product, onAddedToC
           </View>
         ) : null}
 
+        {/* Pushes the price row to the bottom so cards in a row line up. */}
+        <View style={{ flexGrow: 1 }} />
         <View style={styles.priceRow}>
           <View style={styles.priceGroup}>
             <Text style={[styles.price, { color: colors.foreground }]} numberOfLines={1}>
@@ -334,6 +337,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
   },
   content: {
+    flexGrow: 1,
     padding: 12,
     gap: 6,
   },

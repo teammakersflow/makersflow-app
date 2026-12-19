@@ -37,6 +37,8 @@ import { homeRepository, EMPTY_HOME_DATA } from "@/repositories/homeRepository";
 import { useNetwork } from "@/context/NetworkContext";
 import { useTabSwipe } from "@/hooks/useTabSwipe";
 import { getProgressVersion } from "@/lib/courseCompletion";
+import { notificationService } from "@/services/notificationService";
+import { announcementService } from "@/services/announcementService";
 import { LoadErrorNotice } from "@/components/LoadErrorNotice";
 import { classifyApiError, loadErrorMessage, type ApiErrorKind } from "@/lib/apiErrorKind";
 
@@ -271,6 +273,8 @@ export default function HomeScreen() {
   const [promotions, setPromotions] = useState<any[]>([]);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
+  // The banner list's real width (measured), so every slide is exactly one page.
+  const [bannerWidth, setBannerWidth] = useState(SCREEN_WIDTH);
   const bannerFlatListRef = useRef<any>(null);
   const { refreshProgress } = useProgress();
   // Latest function without making loadData depend on it (it changes on every
@@ -406,6 +410,34 @@ export default function HomeScreen() {
     }, [loadData])
   );
 
+  // Unread count for the bell, refreshed every time Home is shown so it drops
+  // after the learner reads their notifications (moved here from Profile).
+  useFocusEffect(
+    useCallback(() => {
+      if (!user?.id) {
+        setUnreadNotifCount(0);
+        return;
+      }
+      let active = true;
+      (async () => {
+        try {
+          const lastSeen = await AsyncStorage.getItem('announcements_last_seen');
+          const [unreadCount, broadcast] = await Promise.all([
+            notificationService.getUnreadCount().catch(() => 0),
+            announcementService.getActiveAnnouncements().catch(() => []),
+          ]);
+          const unreadBroadcasts = broadcast.filter(
+            (a: any) => !lastSeen || new Date(a.created_at) > new Date(lastSeen),
+          ).length;
+          if (active) setUnreadNotifCount(unreadCount + unreadBroadcasts);
+        } catch {
+          /* keep the last known count */
+        }
+      })();
+      return () => { active = false; };
+    }, [user?.id])
+  );
+
   // ── FIX: reload once the signed-in user resolves ──────────────────────────
   // On a cold start this screen often mounts before Supabase has restored the
   // session, so the first loadData() ran with user?.id === undefined.
@@ -447,14 +479,14 @@ export default function HomeScreen() {
       const safeCurrent = Math.min(activeBannerIndex, promotions.length - 1);
       const nextIndex = (safeCurrent + 1) % promotions.length;
       setActiveBannerIndex(nextIndex);
-      bannerFlatListRef.current?.scrollToIndex({
-        index: nextIndex,
+      bannerFlatListRef.current?.scrollToOffset({
+        offset: nextIndex * bannerWidth,
         animated: true,
       });
     }, 4000);
 
     return () => clearInterval(timer);
-  }, [activeBannerIndex, promotions.length]);
+  }, [activeBannerIndex, promotions.length, bannerWidth]);
 
   const handleBannerScroll = (event: any) => {
     const slideSize = event.nativeEvent.layoutMeasurement.width;
@@ -511,6 +543,12 @@ export default function HomeScreen() {
               icon="newspaper-outline"
               onPress={() => router.push("/(tabs)/news")}
               accessibilityLabel="News and updates"
+            />
+            <HeaderIconButton
+              icon="notifications-outline"
+              onPress={() => router.push("/notifications")}
+              accessibilityLabel="Notifications"
+              badge={unreadNotifCount}
             />
             <HeaderCartButton />
           </View>
@@ -584,10 +622,17 @@ export default function HomeScreen() {
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={handleBannerScroll}
+            onLayout={(e) => {
+              const w = Math.round(e.nativeEvent.layout.width);
+              if (w > 0 && w !== bannerWidth) setBannerWidth(w);
+            }}
             keyExtractor={(item) => String(item.id)}
+            // Each slide is exactly one page wide (the card plus 20px padding
+            // each side). The old math used the card width, so the auto-advance
+            // stopped short and cut the banner off on the left and right.
             getItemLayout={(_, index) => ({
-              length: SCREEN_WIDTH - 40,
-              offset: (SCREEN_WIDTH - 40) * index,
+              length: bannerWidth,
+              offset: bannerWidth * index,
               index,
             })}
             renderItem={({ item }) => (
@@ -598,7 +643,7 @@ export default function HomeScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={item.title}
-                style={styles.promoCardWrapper}
+                style={[styles.promoCardWrapper, { width: bannerWidth }]}
               >
                 <ImageBackground
                   source={{ uri: item.image_url }}
@@ -890,8 +935,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   promoCardWrapper: {
-    width: SCREEN_WIDTH - 40,
-    marginHorizontal: 20,
+    paddingHorizontal: 20,
     height: 168,
   },
   promoCard: {

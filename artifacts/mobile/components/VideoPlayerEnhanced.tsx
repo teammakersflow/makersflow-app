@@ -21,7 +21,7 @@ const SliderComponent = Slider as any;
 import { useColors } from "@/hooks/useColors";
 import { SPACING } from "@/constants/spacing";
 import { PlaybackSpeedSelector } from "./PlaybackSpeedSelector";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { createPlaybackTracker, type PlaybackEffects } from "@/lib/playbackTracker";
 import {
   clampedSeekTarget,
@@ -305,6 +305,25 @@ export function VideoPlayerEnhanced({
         devLog("[VideoPlayer] Cleanup pause ignored:", err);
       }
     };
+  }, [player]);
+
+  // Stop the video when the learner leaves the lesson (back, or another screen
+  // on top) and when the app goes to the background. Unmount alone was not
+  // enough: on Android the audio kept playing after the lesson was closed.
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        try { player?.pause(); } catch { /* player released */ }
+      };
+    }, [player])
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "background") {
+        try { player?.pause(); } catch { /* player released */ }
+      }
+    });
+    return () => sub.remove();
   }, [player]);
 
   // FIX: Listen for dimension changes (fires when device rotates)
