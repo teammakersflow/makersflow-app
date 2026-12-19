@@ -829,7 +829,7 @@ export function VideoPlayerEnhanced({
       {isLoading && isStalled && (
         <View style={styles.loadingOverlay}>
           <View style={[styles.errorContainer, { backgroundColor: colors.card }]}>
-            <Feather name="wifi-off" size={32} color="#F59E0B" />
+            <Feather name="wifi-off" size={32} color={colors.sunshine} />
             <Text style={[styles.errorTitle, { color: colors.foreground }]}>
               Slow or unstable connection. Check your internet and try again.
             </Text>
@@ -873,7 +873,7 @@ export function VideoPlayerEnhanced({
       {hasError && (
         <View style={styles.loadingOverlay}>
           <View style={[styles.errorContainer, { backgroundColor: colors.card }]}>
-            <Feather name="alert-circle" size={32} color="#DC2626" />
+            <Feather name="alert-circle" size={32} color={colors.orange} />
             <Text style={[styles.errorTitle, { color: colors.foreground }]}>
               {isServerBusy
                 ? "Server is busy. Please wait a moment, then try again."
@@ -955,7 +955,7 @@ export function VideoPlayerEnhanced({
               value={currentTime}
               minimumValue={0}
               maximumValue={duration || 1}
-              minimumTrackTintColor="#FF0000" // Played portion: YouTube Red
+              minimumTrackTintColor={colors.secondary} // Played portion: YouTube Red
               maximumTrackTintColor="rgba(255, 255, 255, 0.3)" // Unplayed track
               thumbTintColor="#FFFFFF" // Scrubber dot: white
               onValueChange={handleSliderChange}

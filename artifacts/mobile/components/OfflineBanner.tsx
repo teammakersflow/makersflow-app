@@ -3,12 +3,15 @@ import { StyleSheet, Text, View, Animated, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetwork } from "@/context/NetworkContext";
+import { useColors } from "@/hooks/useColors";
 
 export function OfflineBanner() {
   const insets = useSafeAreaInsets();
   const { isInternetReachable } = useNetwork();
-  const [statusText, setStatusText] = useState("No internet connection");
-  const [backgroundColor, setBackgroundColor] = useState("#1F2937");
+  const colors = useColors();
+  const [statusText, setStatusText] = useState("You're offline");
+  // Redesign: navy strip when offline, sprout (green tint) when back online
+  const [online, setOnline] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
 
   // Animation values
@@ -54,8 +57,8 @@ export function OfflineBanner() {
         clearTimeout(hideTimeoutRef.current);
         hideTimeoutRef.current = null;
       }
-      setStatusText("No internet connection");
-      setBackgroundColor("#1F2937");
+      setStatusText("You're offline");
+      setOnline(false);
       setIsVisible(true);
 
       // Slide in
@@ -66,7 +69,7 @@ export function OfflineBanner() {
       }).start();
     } else if (isInternetReachable === true && prevInternetReachable.current === false) {
       setStatusText("Back online");
-      setBackgroundColor("#10B981");
+      setOnline(true);
 
       // Wait 2 seconds before sliding out
       hideTimeoutRef.current = setTimeout(() => {
@@ -103,7 +106,8 @@ export function OfflineBanner() {
         styles.banner,
         {
           top: topOffset,
-          backgroundColor: backgroundColor,
+          backgroundColor: online ? colors.sprout : colors.navy,
+          borderBottomColor: colors.outline,
           transform: [{ translateY }],
         },
       ]}
@@ -112,12 +116,14 @@ export function OfflineBanner() {
         <Ionicons
           name={isInternetReachable ? "wifi" : "wifi-outline"}
           size={16}
-          color="#FFF"
+          color={online ? colors.sproutInk : "#FFFFFF"}
           style={{ marginRight: 8 }}
         />
-        <Text style={styles.text}>{statusText}</Text>
+        <Text style={[styles.text, { color: online ? colors.sproutInk : "#FFFFFF" }]}>
+          {statusText}
+        </Text>
         {!isInternetReachable && (
-          <Animated.View style={[styles.dot, { opacity: pulseAnim }]} />
+          <Animated.View style={[styles.dot, { opacity: pulseAnim, backgroundColor: colors.orange }]} />
         )}
       </View>
     </Animated.View>
@@ -132,6 +138,7 @@ const styles = StyleSheet.create({
     height: 44,
     justifyContent: "center",
     zIndex: 9999,
+    borderBottomWidth: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
@@ -154,7 +161,6 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#EF4444",
     marginLeft: 8,
   },
 });

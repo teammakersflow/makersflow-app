@@ -66,16 +66,16 @@ export default function ForgotPasswordScreen() {
         </Text>
 
         {sent ? (
-          <View style={[styles.successBox, { backgroundColor: "#DCFCE7" }]}>
-            <Feather name="check-circle" size={18} color="#16A34A" />
-            <Text style={styles.successText}>Password reset email sent! Check your inbox.</Text>
+          <View style={[styles.successBox, { backgroundColor: colors.sprout }]}>
+            <Feather name="check-circle" size={18} color={colors.sproutInk} />
+            <Text style={[styles.successText, { color: colors.sproutInk }]}>Password reset email sent! Check your inbox.</Text>
           </View>
         ) : (
           <View style={styles.form}>
             {error ? (
-              <View style={[styles.errorBox, { backgroundColor: "#FEE2E2" }]}>
-                <Feather name="alert-circle" size={14} color="#DC2626" />
-                <Text style={styles.errorText}>{error}</Text>
+              <View style={[styles.errorBox, { backgroundColor: colors.peach }]}>
+                <Feather name="alert-circle" size={14} color={colors.peachInk} />
+                <Text style={[styles.errorText, { color: colors.peachInk }]}>{error}</Text>
               </View>
             ) : null}
 
@@ -97,7 +97,7 @@ export default function ForgotPasswordScreen() {
               onPress={handleReset}
               disabled={loading || !email}
             >
-              {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Send Reset Link</Text>}
+              {loading ? <ActivityIndicator color={colors.primaryForeground} /> : <Text style={[styles.btnText, { color: colors.primaryForeground }]}>Send Reset Link</Text>}
             </Pressable>
           </View>
         )}

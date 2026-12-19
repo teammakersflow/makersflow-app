@@ -7,6 +7,7 @@ import { Image } from "expo-image";
 import { useColors } from "@/hooks/useColors";
 import { getOptimizedImageUrl } from "@/lib/thumbnailUtils";
 import { CourseWithProgress } from "@/lib/progressAnalytics";
+import { MFButton, Sticker } from "@/components/mf";
 
 interface CourseProgressCardProps {
   course: CourseWithProgress;
@@ -45,13 +46,7 @@ export const CourseProgressCard = React.memo(function CourseProgressCard({ cours
   });
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
-      ]}
-      onPress={handlePress}
-    >
+    <Sticker style={styles.card} contentStyle={styles.cardInner} onPress={handlePress} accessibilityLabel={course.courseTitle}>
       <View style={styles.header}>
         <Image
           source={getOptimizedImageUrl(course.thumbnail, { width: 200, height: 200 })}
@@ -64,16 +59,13 @@ export const CourseProgressCard = React.memo(function CourseProgressCard({ cours
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
             {course.courseTitle}
           </Text>
-          <Text style={[styles.instructor, { color: colors.mutedForeground }]} numberOfLines={1}>
-            {course.instructor}
-          </Text>
         </View>
       </View>
 
       {/* Progress Bar Section */}
       <View style={styles.progressSection}>
         <View style={styles.progressHeader}>
-          <Text style={[styles.progressText, { color: "#0B6FAD" }]}>
+          <Text style={[styles.progressText, { color: colors.primary }]}>
             {course.progress}%
           </Text>
           <Text style={[styles.lessonsText, { color: colors.mutedForeground }]}>
@@ -86,7 +78,7 @@ export const CourseProgressCard = React.memo(function CourseProgressCard({ cours
               styles.progressBarFill,
               {
                 width: progressWidth,
-                backgroundColor: "#0B6FAD",
+                backgroundColor: colors.primary,
                 minWidth: 8,
               },
             ]}
@@ -98,32 +90,30 @@ export const CourseProgressCard = React.memo(function CourseProgressCard({ cours
       <View style={styles.footer}>
         {course.progress === 100 ? (
           <View style={styles.footerLeft}>
-            <View style={[styles.statusBadge, { backgroundColor: "#DCFCE7" }]}>
-              <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-              <Text style={[styles.statusText, { color: "#10B981" }]}>Completed</Text>
+            <View style={[styles.statusBadge, { backgroundColor: colors.sprout }]}>
+              <Ionicons name="checkmark-circle" size={14} color={colors.sproutInk} />
+              <Text style={[styles.statusText, { color: colors.sproutInk }]}>Completed</Text>
             </View>
           </View>
         ) : (
-          <Pressable
-            style={styles.continueBtn}
-            onPress={handleContinue}
-          >
-            <Ionicons name="play" size={14} color="#FFF" style={{ marginRight: 4 }} />
-            <Text style={styles.continueBtnText}>Continue Learning</Text>
-            <Ionicons name="chevron-forward" size={14} color="#FFF" style={{ marginLeft: "auto" }} />
-          </Pressable>
+          <MFButton
+            title="Continue learning"
+            onPress={() => handleContinue(null)}
+            icon={<Ionicons name="play" size={14} color={colors.onOrange} />}
+            style={{ flex: 1 }}
+          />
         )}
       </View>
-    </Pressable>
+    </Sticker>
   );
 });
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     marginBottom: 12,
+  },
+  cardInner: {
+    padding: 16,
   },
   header: {
     flexDirection: "row",
@@ -196,19 +186,5 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-  },
-  continueBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#0B6FAD",
-    height: 40,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-  },
-  continueBtnText: {
-    fontSize: 13,
-    fontFamily: "Fredoka_600SemiBold",
-    color: "#FFF",
   },
 });

@@ -724,7 +724,7 @@ export default function LearnScreen() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" color="#0B6FAD" />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={{ marginTop: 12, fontSize: 14, color: colors.mutedForeground, fontFamily: "Inter_600SemiBold" }}>Loading...</Text>
       </View>
     );
@@ -946,34 +946,34 @@ export default function LearnScreen() {
           } else {
             router.replace("/(tabs)/courses");
           }
-        }} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={20} color="#0B6FAD" />
+        }} style={[styles.backBtn, { backgroundColor: colors.muted }]}>
+          <Ionicons name="arrow-back" size={20} color={colors.foreground} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: colors.foreground }]} numberOfLines={1}>
           Learning
         </Text>
-        <Pressable onPress={handleWatchLaterToggle} style={styles.watchLaterBtn}>
+        <Pressable onPress={handleWatchLaterToggle} style={[styles.watchLaterBtn, { backgroundColor: colors.muted }]}>
           <Ionicons
             name={isSaved ? "bookmark" : "bookmark-outline"}
             size={20}
-            color={isSaved ? "#0B6FAD" : colors.mutedForeground}
+            color={isSaved ? colors.primary : colors.mutedForeground}
           />
         </Pressable>
-        <Pressable onPress={() => handleDownloadLesson()} style={styles.downloadBtn} disabled={isDownloading}>
+        <Pressable onPress={() => handleDownloadLesson()} style={[styles.downloadBtn, { backgroundColor: colors.muted }]} disabled={isDownloading}>
           {isDownloading ? (
             <View style={{ alignItems: 'center' }}>
-              <RNActivityIndicator size="small" color="#0B6FAD" />
+              <RNActivityIndicator size="small" color={colors.primary} />
               {downloadProgress !== null && (
-                <Text style={{ fontSize: 9, color: "#0B6FAD", fontFamily: "Inter_400Regular" }}>
+                <Text style={{ fontSize: 9, color: colors.primary, fontFamily: "Inter_400Regular" }}>
                   {Math.round(downloadProgress)}%
                 </Text>
               )}
             </View>
           ) : (
-            <Ionicons name="download" size={20} color={downloadedPath ? '#17E5D3' : colors.mutedForeground} />
+            <Ionicons name="download" size={20} color={downloadedPath ? colors.success : colors.mutedForeground} />
           )}
         </Pressable>
-        <Pressable onPress={handleShare} style={styles.shareBtn}>
+        <Pressable onPress={handleShare} style={[styles.shareBtn, { backgroundColor: colors.muted }]}>
           <Ionicons name="share-social" size={20} color={colors.mutedForeground} />
         </Pressable>
       </View>
@@ -985,7 +985,7 @@ export default function LearnScreen() {
         </Text>
         <View style={styles.statsRow}>
           <View style={styles.statItemInline}>
-            <Ionicons name="checkmark-circle" size={13} color="#17E5D3" />
+            <Ionicons name="checkmark-circle" size={13} color={colors.success} />
             <Text style={[styles.statTextInline, { color: colors.foreground, fontFamily: "Inter_600SemiBold" }]}>
               {completedModules} Completed
             </Text>
@@ -1007,7 +1007,7 @@ export default function LearnScreen() {
             <View
               style={[
                 styles.progressBarFill,
-                { width: `${progressPercentage}%` as any, backgroundColor: "#0B6FAD" },
+                { width: `${progressPercentage}%` as any, backgroundColor: colors.primary },
               ]}
             />
           </View>
@@ -1021,7 +1021,7 @@ export default function LearnScreen() {
       <View style={styles.videoWrapper}>
         {accessDenied && !isEnrollmentExpired ? (
           <View style={[styles.expiryBanner, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="lock" size={32} color="#0B6FAD" />
+            <Feather name="lock" size={32} color={colors.primary} />
             <Text style={[styles.expiryText, { color: colors.foreground }]}>
               {user?.id && isFreeCourse(course)
                 ? "Enroll in this free course to start learning."
@@ -1029,35 +1029,35 @@ export default function LearnScreen() {
             </Text>
             {user?.id && isFreeCourse(course) ? (
               <Pressable
-                style={[styles.supportBtn, { backgroundColor: "#0B6FAD" }]}
+                style={[styles.supportBtn, { backgroundColor: colors.primary }]}
                 onPress={() => router.replace(`/course/${courseId}`)}
               >
-                <Text style={styles.supportBtnText}>Enroll for Free</Text>
+                <Text style={[styles.supportBtnText, { color: colors.primaryForeground }]}>Enroll for Free</Text>
               </Pressable>
             ) : null}
           </View>
         ) : isEnrollmentExpired ? (
           <View style={[styles.expiryBanner, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="alert-triangle" size={32} color="#DC2626" />
+            <Feather name="alert-triangle" size={32} color={colors.destructive} />
             <Text style={[styles.expiryText, { color: colors.foreground }]}>
               Your access expired on {enrollment?.expires_at ? new Date(enrollment.expires_at).toLocaleDateString() : ""}
             </Text>
             {isFreeCourse(course) ? (
               // Free course: the backend renews an expired free enrollment.
               <Pressable
-                style={[styles.supportBtn, { backgroundColor: "#0B6FAD" }]}
+                style={[styles.supportBtn, { backgroundColor: colors.primary }]}
                 onPress={() => router.replace(`/course/${courseId}`)}
               >
-                <Text style={styles.supportBtnText}>Re-enroll for Free</Text>
+                <Text style={[styles.supportBtnText, { color: colors.primaryForeground }]}>Re-enroll for Free</Text>
               </Pressable>
             ) : (
               <Pressable
-                style={[styles.supportBtn, { backgroundColor: "#0B6FAD" }]}
+                style={[styles.supportBtn, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   Linking.openURL('mailto:support@edodwaja.com?subject=Course%20access%20help');
                 }}
               >
-                <Text style={styles.supportBtnText}>Contact Support</Text>
+                <Text style={[styles.supportBtnText, { color: colors.primaryForeground }]}>Contact Support</Text>
               </Pressable>
             )}
           </View>
@@ -1082,7 +1082,7 @@ export default function LearnScreen() {
             if (isSignedUrlLoading) {
               return (
                 <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000', minHeight: 200 }}>
-                  <ActivityIndicator size="large" color="#0B6FAD" />
+                  <ActivityIndicator size="large" color={colors.secondary} />
                   <Text style={{ color: '#fff', marginTop: 8, fontFamily: 'Inter_400Regular', fontSize: 13 }}>
                     Loading video…
                   </Text>
@@ -1108,7 +1108,7 @@ export default function LearnScreen() {
             if (activeModule?.videoUrl && signedUrlError) {
               return (
                 <View style={[styles.expiryBanner, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Feather name={signedUrlError === "network" ? "wifi-off" : "alert-circle"} size={28} color="#0B6FAD" />
+                  <Feather name={signedUrlError === "network" ? "wifi-off" : "alert-circle"} size={28} color={colors.primary} />
                   <Text style={[styles.expiryText, { color: colors.foreground }]}>
                     {signedUrlError === "network"
                       ? "Couldn't load this video. Check your connection and try again."
@@ -1120,11 +1120,11 @@ export default function LearnScreen() {
                   </Text>
                   {signedUrlError !== "forbidden" && (
                     <Pressable
-                      style={[styles.supportBtn, { backgroundColor: "#0B6FAD" }]}
+                      style={[styles.supportBtn, { backgroundColor: colors.primary }]}
                       onPress={() => setSignedUrlAttempt((n) => n + 1)}
                       accessibilityRole="button"
                     >
-                      <Text style={styles.supportBtnText}>Try again</Text>
+                      <Text style={[styles.supportBtnText, { color: colors.primaryForeground }]}>Try again</Text>
                     </Pressable>
                   )}
                 </View>
@@ -1170,7 +1170,7 @@ export default function LearnScreen() {
           <Text style={{ flex: 1, color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 13 }}>
             {loadErrorMessage(progressErrorKind, lessonsProgress.length > 0)}
           </Text>
-          <Text style={{ color: "#0B6FAD", fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Retry</Text>
+          <Text style={{ color: colors.primary, fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Retry</Text>
         </Pressable>
       )}
       {/* Mark Complete Button - Secondary Aqua / Pill h48 */}
@@ -1206,26 +1206,26 @@ export default function LearnScreen() {
         }
         return isAlreadyComplete ? (
           <View style={[styles.actionButtonContainer, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-            <View style={[styles.markCompleteBtn, { backgroundColor: '#DCF7F4' }]}>
-              <Ionicons name="checkmark-circle" size={16} color="#0B6FAD" />
-              <Text style={[styles.markCompleteBtnText, { color: '#0B6FAD' }]}>Lesson Completed</Text>
+            <View style={[styles.markCompleteBtn, { backgroundColor: colors.mint }]}>
+              <Ionicons name="checkmark-circle" size={16} color={colors.mintInk} />
+              <Text style={[styles.markCompleteBtnText, { color: colors.mintInk }]}>Lesson Completed</Text>
             </View>
           </View>
         ) : (
           <View style={[styles.actionButtonContainer, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
             <Pressable
-              style={[styles.markCompleteBtn, { backgroundColor: '#17E5D3' }]}
+              style={[styles.markCompleteBtn, { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline }]}
               onPress={handleMarkComplete}
               disabled={isMarkingComplete}
               accessibilityRole="button"
               accessibilityState={{ disabled: isMarkingComplete, busy: isMarkingComplete }}
             >
               {isMarkingComplete ? (
-                <RNActivityIndicator size="small" color="#063B4F" />
+                <RNActivityIndicator size="small" color={colors.onOrange} />
               ) : (
-                <Ionicons name="checkmark" size={16} color="#063B4F" />
+                <Ionicons name="checkmark" size={16} color={colors.onOrange} />
               )}
-              <Text style={[styles.markCompleteBtnText, { color: '#063B4F' }]}>
+              <Text style={[styles.markCompleteBtnText, { color: colors.onOrange }]}>
                 {isMarkingComplete ? 'Saving...' : 'Mark Lesson Complete'}
               </Text>
             </Pressable>
@@ -1241,7 +1241,7 @@ export default function LearnScreen() {
         ].map(([key, label]) => (
           <Pressable
             key={key}
-            style={[styles.tab, activeTab === key && { borderBottomColor: "#0B6FAD" }]}
+            style={[styles.tab, activeTab === key && { borderBottomColor: colors.primary }]}
             onPress={() => {
               Haptics.selectionAsync();
               setActiveTab(key as any);
@@ -1251,7 +1251,7 @@ export default function LearnScreen() {
               style={[
                 styles.tabText,
                 {
-                  color: activeTab === key ? "#0B6FAD" : colors.mutedForeground,
+                  color: activeTab === key ? colors.primary : colors.mutedForeground,
                   fontFamily: activeTab === key ? "Fredoka_700Bold" : "Fredoka_600SemiBold",
                 },
               ]}
@@ -1293,7 +1293,7 @@ export default function LearnScreen() {
                     <Ionicons
                       name={star <= reviewRating ? 'star' : 'star-outline'}
                       size={28}
-                      color={star <= reviewRating ? '#F59E0B' : colors.border}
+                      color={star <= reviewRating ? colors.sunshine : colors.border}
                     />
                   </Pressable>
                 ))}
@@ -1316,11 +1316,11 @@ export default function LearnScreen() {
                   <Pressable
                     onPress={handleSubmitReview}
                     disabled={isSubmittingReview}
-                    style={{ backgroundColor: '#0B6FAD', borderRadius: 24, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                    style={{ backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline, borderRadius: 24, height: 44, alignItems: 'center', justifyContent: 'center' }}
                   >
                     {isSubmittingReview
-                      ? <ActivityIndicator color="#fff" size="small" />
-                      : <Text style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 15 }}>Submit Review</Text>
+                      ? <ActivityIndicator color={colors.onOrange} size="small" />
+                      : <Text style={{ color: colors.onOrange, fontFamily: 'Fredoka_700Bold', fontSize: 15 }}>Submit Review</Text>
                     }
                   </Pressable>
                 </>
@@ -1345,11 +1345,11 @@ export default function LearnScreen() {
                   style={[
                     styles.modItem,
                     {
-                      backgroundColor: isCurrent ? "#DCF7F4" : colors.card,
-                      borderColor: isCompleted ? "#17E5D3" : "#D6E9F2",
+                      backgroundColor: isCurrent ? colors.mint : colors.card,
+                      borderColor: isCompleted ? colors.success : colors.line,
                       borderWidth: isCompleted ? 1.5 : 1,
                       borderLeftWidth: isCurrent ? 5 : isCompleted ? 1.5 : 1,
-                      borderLeftColor: isCurrent ? "#0B6FAD" : isCompleted ? "#17E5D3" : "#D6E9F2",
+                      borderLeftColor: isCurrent ? colors.primary : isCompleted ? colors.success : colors.line,
                       opacity: isLocked ? 0.5 : 1,
                     },
                   ]}
@@ -1360,16 +1360,16 @@ export default function LearnScreen() {
                     style={[
                       styles.modNum,
                       {
-                        backgroundColor: isCompleted ? "#DCF7F4" : isCurrent ? "#DCF7F4" : colors.muted,
+                        backgroundColor: isCompleted ? colors.mint : isCurrent ? colors.mint : colors.muted,
                       },
                     ]}
                   >
                     {isCompleted ? (
-                      <Ionicons name="checkmark" size={14} color="#17E5D3" />
+                      <Ionicons name="checkmark" size={14} color={colors.success} />
                     ) : isLocked ? (
-                      <Ionicons name="lock-closed" size={14} color="#9CA3AF" />
+                      <Ionicons name="lock-closed" size={14} color={colors.slate} />
                     ) : isCurrent ? (
-                      <View style={[styles.currentDot, { backgroundColor: "#0B6FAD" }]} />
+                      <View style={[styles.currentDot, { backgroundColor: colors.primary }]} />
                     ) : (
                       <Text style={[styles.modNumText, { color: colors.mutedForeground }]}>{idx + 1}</Text>
                     )}
@@ -1380,7 +1380,7 @@ export default function LearnScreen() {
                       style={[
                         styles.modTitle,
                         {
-                          color: isCurrent ? "#0B6FAD" : isCompleted ? "#17E5D3" : colors.foreground,
+                          color: isCurrent ? colors.primary : isCompleted ? colors.success : colors.foreground,
                           fontFamily: isCurrent || isCompleted ? "Fredoka_700Bold" : "Fredoka_600SemiBold",
                         },
                       ]}
@@ -1390,19 +1390,19 @@ export default function LearnScreen() {
                     <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
                       <Text style={[styles.modDuration, { color: colors.mutedForeground }]}>{mod.duration}</Text>
                       {watchedPercentage > 0 && watchedPercentage < 100 && (
-                        <Text style={{ fontSize: 12, color: "#0B6FAD", fontFamily: "Inter_600SemiBold", marginLeft: 6 }}>
+                        <Text style={{ fontSize: 12, color: colors.primary, fontFamily: "Inter_600SemiBold", marginLeft: 6 }}>
                           · {Math.round(watchedPercentage)}% watched
                         </Text>
                       )}
                       {Boolean(downloadedMap[mod.id]) && (
-                        <Text style={{ fontSize: 11, color: "#17E5D3", fontFamily: "Inter_600SemiBold", marginLeft: 8 }}>
+                        <Text style={{ fontSize: 11, color: colors.success, fontFamily: "Inter_600SemiBold", marginLeft: 8 }}>
                           ✓ Saved Offline
                         </Text>
                       )}
                     </View>
                     {watchedPercentage > 0 && watchedPercentage < 100 && (
                       <View style={{ height: 3, borderRadius: 1.5, width: "80%", backgroundColor: colors.border, marginTop: 6 }}>
-                        <View style={{ height: 3, borderRadius: 1.5, width: `${watchedPercentage}%` as any, backgroundColor: "#0B6FAD" }} />
+                        <View style={{ height: 3, borderRadius: 1.5, width: `${watchedPercentage}%` as any, backgroundColor: colors.primary }} />
                       </View>
                     )}
                   </View>
@@ -1415,12 +1415,12 @@ export default function LearnScreen() {
                     style={{ padding: 6, marginRight: 4 }}
                   >
                     {downloadingLessonId === mod.id ? (
-                      <RNActivityIndicator size="small" color="#0B6FAD" />
+                      <RNActivityIndicator size="small" color={colors.primary} />
                     ) : (
                       <Ionicons
                         name={downloadedMap[mod.id] ? "arrow-down-circle" : "arrow-down-circle-outline"}
                         size={20}
-                        color={downloadedMap[mod.id] ? "#17E5D3" : colors.mutedForeground}
+                        color={downloadedMap[mod.id] ? colors.success : colors.mutedForeground}
                       />
                     )}
                   </Pressable>
@@ -1429,7 +1429,7 @@ export default function LearnScreen() {
                     name={isCompleted ? "checkmark-circle" : isPendingSync ? "cloud-upload-outline" : isCurrent ? "play-circle" : isLocked ? "lock-closed" : "ellipse-outline"}
                     size={20}
                     color={
-                      isCompleted ? "#17E5D3" : isPendingSync ? "#9CA3AF" : isCurrent ? "#0B6FAD" : isLocked ? "#9CA3AF" : "#D6E9F2"
+                      isCompleted ? colors.success : isPendingSync ? colors.slate : isCurrent ? colors.primary : isLocked ? colors.slate : colors.line
                     }
                     accessibilityLabel={isPendingSync ? "Completed, waiting to sync" : undefined}
                   />
@@ -1444,7 +1444,7 @@ export default function LearnScreen() {
           <Pressable
             style={[
               styles.navBtn,
-              { backgroundColor: "#E8F4F9", borderRadius: 20, height: 40, opacity: getPreviousModule() ? 1 : 0.5 },
+              { backgroundColor: colors.mint, borderRadius: 20, height: 40, opacity: getPreviousModule() ? 1 : 0.5 },
             ]}
             onPress={handlePreviousLesson}
             disabled={!getPreviousModule()}
@@ -1456,13 +1456,13 @@ export default function LearnScreen() {
           <Pressable
             style={[
               styles.navBtn,
-              { backgroundColor: "#0B6FAD", borderRadius: 20, height: 40, opacity: getNextModule() ? 1 : 0.5 },
+              { backgroundColor: colors.primary, borderRadius: 20, height: 40, opacity: getNextModule() ? 1 : 0.5 },
             ]}
             onPress={handleNextLessonNav}
             disabled={!getNextModule()}
           >
-            <Text style={[styles.navBtnText, { color: "#FFF" }]}>Next Lesson</Text>
-            <Ionicons name="chevron-forward" size={18} color="#FFF" />
+            <Text style={[styles.navBtnText, { color: colors.primaryForeground }]}>Next Lesson</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.primaryForeground} />
           </Pressable>
         </View>
       </ScrollView>
@@ -1499,10 +1499,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     gap: 8,
   },
-  backBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(11, 111, 173, 0.08)" },
-  watchLaterBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(11, 111, 173, 0.08)" },
-  downloadBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(11, 111, 173, 0.08)" },
-  shareBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(11, 111, 173, 0.08)" },
+  backBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "transparent" },
+  watchLaterBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "transparent" },
+  downloadBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "transparent" },
+  shareBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "transparent" },
   headerTitle: { flex: 1, fontSize: 17, fontFamily: "Fredoka_700Bold", textAlign: "center" },
 
   courseHeader: {

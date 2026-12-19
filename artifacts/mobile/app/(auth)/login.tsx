@@ -179,9 +179,9 @@ export default function LoginScreen() {
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Sign in to continue your learning journey</Text>
 
           {error ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={16} color="#DC2626" />
-              <Text style={styles.errorText}>{error}</Text>
+            <View style={[styles.errorBox, { backgroundColor: colors.peach }]}>
+              <Ionicons name="alert-circle" size={16} color={colors.peachInk} />
+              <Text style={[styles.errorText, { color: colors.peachInk }]}>{error}</Text>
             </View>
           ) : null}
 
@@ -191,11 +191,11 @@ export default function LoginScreen() {
             <View style={[
               styles.inputWrapper,
               {
-                borderColor: emailError ? "#DC2626" : (emailFocused ? "#0B6FAD" : colors.border),
+                borderColor: emailError ? colors.peachInk : (emailFocused ? colors.primary : colors.border),
                 backgroundColor: colors.card,
               }
             ]}>
-              <Ionicons name="mail" size={16} color="#0B6FAD" />
+              <Ionicons name="mail" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={email}
@@ -212,7 +212,7 @@ export default function LoginScreen() {
                 autoCorrect={false}
               />
             </View>
-            {emailError ? <Text style={styles.fieldError}>{emailError}</Text> : null}
+            {emailError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{emailError}</Text> : null}
           </View>
 
           {/* Password input */}
@@ -221,11 +221,11 @@ export default function LoginScreen() {
             <View style={[
               styles.inputWrapper,
               {
-                borderColor: passwordError ? "#DC2626" : (passwordFocused ? "#0B6FAD" : colors.border),
+                borderColor: passwordError ? colors.peachInk : (passwordFocused ? colors.primary : colors.border),
                 backgroundColor: colors.card,
               }
             ]}>
-              <Ionicons name="lock-closed" size={16} color="#0B6FAD" />
+              <Ionicons name="lock-closed" size={16} color={colors.primary} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={password}
@@ -243,26 +243,26 @@ export default function LoginScreen() {
                 <Ionicons name={showPassword ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
               </Pressable>
             </View>
-            {passwordError ? <Text style={styles.fieldError}>{passwordError}</Text> : null}
+            {passwordError ? <Text style={[styles.fieldError, { color: colors.peachInk }]}>{passwordError}</Text> : null}
           </View>
 
           <Pressable onPress={() => router.push("/(auth)/forgot-password")} style={styles.forgotRow}>
-            <Text style={[styles.forgotText, { color: "#0B6FAD", fontSize: 14, fontFamily: "Inter_600SemiBold" }]}>Forgot password?</Text>
+            <Text style={[styles.forgotText, { color: colors.primary, fontSize: 14, fontFamily: "Inter_600SemiBold" }]}>Forgot password?</Text>
           </Pressable>
 
           {/* Login Button */}
           <Pressable
-            style={({ pressed }) => [styles.loginBtn, { backgroundColor: "#0B6FAD", opacity: pressed ? 0.85 : 1 }]}
+            style={({ pressed }) => [styles.loginBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
             onPress={handleLogin}
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.primaryForeground} />
             ) : (
               <View style={styles.primaryButtonContent}>
-                <Ionicons name="log-in" size={18} color="#fff" style={{ marginRight: 6 }} />
-                <Text style={styles.loginBtnText}>Sign In</Text>
-                <Ionicons name="chevron-forward" size={18} color="#fff" style={{ marginLeft: "auto" }} />
+                <Ionicons name="log-in" size={18} color={colors.primaryForeground} style={{ marginRight: 6 }} />
+                <Text style={[styles.loginBtnText, { color: colors.primaryForeground }]}>Sign In</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.primaryForeground} style={{ marginLeft: "auto" }} />
               </View>
             )}
           </Pressable>
@@ -328,11 +328,11 @@ export default function LoginScreen() {
             onPress={() => router.push("/(auth)/register")}
             style={({ pressed }) => ({ width: "100%", opacity: pressed ? 0.85 : 1 })}
           >
-            <View style={{ paddingVertical: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#0B6FAD", borderRadius: 14, flexDirection: "row", gap: 8 }}>
-              <Text style={{ color: "#FFF", fontSize: 15, fontFamily: "Inter_700Bold" }}>
+            <View style={{ paddingVertical: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary, borderRadius: 14, flexDirection: "row", gap: 8 }}>
+              <Text style={{ color: colors.primaryForeground, fontSize: 15, fontFamily: "Inter_600SemiBold" }}>
                 Create Free Account
               </Text>
-              <Ionicons name="arrow-forward" size={16} color="#FFF" />
+              <Ionicons name="arrow-forward" size={16} color={colors.primaryForeground} />
             </View>
           </Pressable>
         </View>
@@ -420,6 +420,6 @@ const styles = StyleSheet.create({
   },
   footer: { flexDirection: "row", justifyContent: "center", marginTop: 24, paddingBottom: 24 },
   footerText: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  registerLink: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  registerLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   fieldError: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#DC2626", marginTop: 4 },
 });

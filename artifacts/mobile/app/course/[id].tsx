@@ -392,7 +392,7 @@ export default function CourseDetailScreen() {
           if (router.canGoBack()) router.back();
           else router.replace("/(tabs)/courses");
         }} style={styles.backCircleWeb}>
-          <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
+          <Ionicons name="arrow-back" size={22} color={colors.navy} />
         </Pressable>
         <Text style={[styles.errorText, { color: colors.foreground }]}>Course not found.</Text>
       </View>
@@ -577,9 +577,9 @@ export default function CourseDetailScreen() {
         </Text>
         <Pressable
           onPress={() => router.back()}
-          style={{ paddingVertical: 12, paddingHorizontal: 24, backgroundColor: "#0B6FAD", borderRadius: 12 }}
+          style={{ paddingVertical: 12, paddingHorizontal: 24, backgroundColor: colors.orange, borderRadius: 12 }}
         >
-          <Text style={{ color: "#FFF", fontFamily: "Inter_600SemiBold" }}>Go Back</Text>
+          <Text style={{ color: colors.onOrange, fontFamily: "Inter_600SemiBold" }}>Go Back</Text>
         </Pressable>
       </View>
     );
@@ -595,7 +595,7 @@ export default function CourseDetailScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#0B6FAD']}
+            colors={[colors.primary]} tintColor={colors.primary}
           />
         }
       >
@@ -612,7 +612,7 @@ export default function CourseDetailScreen() {
                 else router.replace("/(tabs)/courses");
               }}
             >
-              <Ionicons name="arrow-back" size={20} color="#0B6FAD" />
+              <Ionicons name="arrow-back" size={20} color={colors.navy} />
             </Pressable>
             
             {/* Overlaid Wishlist button */}
@@ -623,7 +623,7 @@ export default function CourseDetailScreen() {
               <Ionicons
                 name={isFavorite ? "heart" : "heart-outline"}
                 size={20}
-                color={isFavorite ? "#EF4444" : "#0B6FAD"}
+                color={isFavorite ? colors.berry : colors.navy}
               />
             </Pressable>
 
@@ -632,7 +632,7 @@ export default function CourseDetailScreen() {
               style={[styles.shareCircle, { top: topOffset + 8 }]}
               onPress={handleShare}
             >
-              <Ionicons name="share-social" size={20} color="#0B6FAD" />
+              <Ionicons name="share-social" size={20} color={colors.navy} />
             </Pressable>
           </ImageGallery>
           <View style={[styles.thumbnailBadge, { bottom: 16, left: 16 }]}>
@@ -643,20 +643,19 @@ export default function CourseDetailScreen() {
         {/* Content */}
         <View style={styles.content}>
           {isOfflineCached && (
-            <View style={{ backgroundColor: "#FEF3C7", padding: 10, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
-              <Ionicons name="cloud-offline" size={16} color="#D97706" />
-              <Text style={{ color: "#92400E", fontSize: 13, fontFamily: "Inter_600SemiBold" }}>
+            <View style={{ backgroundColor: colors.butter, padding: 10, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
+              <Ionicons name="cloud-offline" size={16} color={colors.butterInk} />
+              <Text style={{ color: colors.butterInk, fontSize: 13, fontFamily: "Inter_600SemiBold" }}>
                 Offline Mode — Showing cached course details
               </Text>
             </View>
           )}
-          <View style={[styles.categoryBadge, { backgroundColor: "#DCF7F4" }]}>
-            <Text style={[styles.categoryText, { color: "#0B6FAD" }]}>{course.category}</Text>
+          <View style={[styles.categoryBadge, { backgroundColor: colors.mint }]}>
+            <Text style={[styles.categoryText, { color: colors.mintInk }]}>{course.category}</Text>
           </View>
           <View style={styles.titleRow}>
             <Text style={[styles.title, { color: colors.foreground, flex: 1 }]}>{course.title}</Text>
           </View>
-          <Text style={[styles.instructor, { color: colors.mutedForeground }]}>By {course.instructor}</Text>
 
           {/* Stats strip */}
           <View style={styles.statsStrip}>
@@ -665,9 +664,9 @@ export default function CourseDetailScreen() {
               { icon: "book", value: lessonCount > 0 ? `${lessonCount}` : "—", label: "Lessons" },
               { icon: "time", value: displayDuration, label: "Duration" },
             ].map((s) => (
-              <View key={s.label} style={[styles.statChip, { backgroundColor: "#DCF7F4" }]}>
-                <Ionicons name={s.icon as any} size={18} color="#0B6FAD" />
-                <Text style={[styles.statValue, { color: "#0B6FAD" }]}>{s.value}</Text>
+              <View key={s.label} style={[styles.statChip, { backgroundColor: colors.mint }]}>
+                <Ionicons name={s.icon as any} size={18} color={colors.mintInk} />
+                <Text style={[styles.statValue, { color: colors.mintInk }]}>{s.value}</Text>
                 <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
               </View>
             ))}
@@ -683,14 +682,14 @@ export default function CourseDetailScreen() {
                 key={tab}
                 style={[
                   styles.tabItem,
-                  activeTab === tab && { borderBottomColor: "#0B6FAD", borderBottomWidth: 2 }
+                  activeTab === tab && { borderBottomColor: colors.primary, borderBottomWidth: 2 }
                 ]}
                 onPress={() => setActiveTab(tab)}
               >
                 <Text
                   style={[
                     styles.tabText,
-                    { color: activeTab === tab ? "#0B6FAD" : "#5A7A8C" },
+                    { color: activeTab === tab ? colors.foreground : colors.slate },
                     activeTab === tab && { fontFamily: "Inter_600SemiBold" }
                   ]}
                 >
@@ -728,14 +727,14 @@ export default function CourseDetailScreen() {
                 />
               )}
               {isEnrolled && !(progressLoadError && lessonsProgress.length === 0) && (
-                <View style={[styles.progressCard, { backgroundColor: "#DCF7F4", borderColor: "#0B6FAD" }]}>
+                <View style={[styles.progressCard, { backgroundColor: colors.mint, borderColor: colors.outline }]}>
                   <View style={styles.progressHeader}>
                     <View>
-                      <Text style={[styles.progressLabel, { color: "#0B6FAD" }]}>Your Progress</Text>
-                      <Text style={[styles.progressPct, { color: "#0B6FAD" }]}>{progress}%</Text>
+                      <Text style={[styles.progressLabel, { color: colors.mintInk }]}>Your Progress</Text>
+                      <Text style={[styles.progressPct, { color: colors.mintInk }]}>{progress}%</Text>
                     </View>
                     {isCourseCompleted && (
-                      <View style={[styles.completeBadge, { backgroundColor: "#10B981" }]}>
+                      <View style={[styles.completeBadge, { backgroundColor: colors.success }]}>
                         <Ionicons name="ribbon" size={16} color="#FFF" />
                         <Text style={styles.completeBadgeText}>Completed</Text>
                       </View>
@@ -743,7 +742,7 @@ export default function CourseDetailScreen() {
                   </View>
                   <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
                     <View
-                      style={[styles.progressFill, { width: `${progress}%` as any, backgroundColor: "#0B6FAD" }]}
+                      style={[styles.progressFill, { width: `${progress}%` as any, backgroundColor: colors.primary }]}
                     />
                   </View>
                   <View style={styles.progressStats}>
@@ -775,7 +774,7 @@ export default function CourseDetailScreen() {
                       styles.moduleItem,
                       { 
                         backgroundColor: colors.card, 
-                        borderColor: isCompleted ? "#17E5D3" : "#D6E9F2",
+                        borderColor: isCompleted ? colors.primary : colors.line,
                         borderWidth: isCompleted ? 1.5 : 1
                       },
                     ]}
@@ -788,42 +787,42 @@ export default function CourseDetailScreen() {
                     <View
                       style={[
                         styles.moduleNum,
-                        { backgroundColor: isCompleted ? "#DCF7F4" : "#E8F4F9" },
+                        { backgroundColor: isCompleted ? colors.mint : colors.cloud },
                       ]}
                     >
                       {isCompleted ? (
-                        <Ionicons name="checkmark" size={14} color="#17E5D3" />
+                        <Ionicons name="checkmark" size={14} color={colors.mintInk} />
                       ) : (
                         <Text style={[styles.moduleNumText, { color: colors.mutedForeground }]}>{idx + 1}</Text>
                       )}
                     </View>
                     <View style={styles.moduleInfo}>
-                      <Text style={[styles.moduleTitle, { color: isCompleted ? "#0B6FAD" : colors.foreground }]}>
+                      <Text style={[styles.moduleTitle, { color: isCompleted ? colors.primary : colors.foreground }]}>
                         {mod.title}
                       </Text>
                       <View style={styles.moduleMetaRow}>
                         <Ionicons name="time" size={11} color={colors.mutedForeground} />
                         <Text style={[styles.moduleDuration, { color: colors.mutedForeground }]}>{mod.duration}</Text>
                         {watchedPercentage > 0 && watchedPercentage < 100 && (
-                          <Text style={[styles.watchedPercentage, { color: "#0B6FAD" }]}>
+                          <Text style={[styles.watchedPercentage, { color: colors.primary }]}>
                             · {Math.round(watchedPercentage)}% watched
                           </Text>
                         )}
                       </View>
                       {watchedPercentage > 0 && watchedPercentage < 100 && (
                         <View style={[styles.lessonProgressTrack, { backgroundColor: colors.muted, marginTop: 6 }]}>
-                          <View style={[styles.lessonProgressFill, { width: `${watchedPercentage}%` as any, backgroundColor: "#0B6FAD" }]} />
+                          <View style={[styles.lessonProgressFill, { width: `${watchedPercentage}%` as any, backgroundColor: colors.primary }]} />
                         </View>
                       )}
                     </View>
                     {hasAccess ? (
                       isCompleted ? (
-                        <Ionicons name="checkmark-circle" size={22} color="#17E5D3" />
+                        <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
                       ) : (
-                        <Ionicons name="play-circle" size={22} color="#0B6FAD" />
+                        <Ionicons name="play-circle" size={22} color={colors.foreground} />
                       )
                     ) : (
-                      <Ionicons name="lock-closed" size={20} color="#9CA3AF" />
+                      <Ionicons name="lock-closed" size={20} color={colors.slate} />
                     )}
                   </Pressable>
                 );
@@ -832,7 +831,7 @@ export default function CourseDetailScreen() {
               {/* View Certificate */}
               {isEnrolled && isCourseCompleted && (
                 <Pressable
-                  style={[styles.certBtn, { backgroundColor: '#0B6FAD' }]}
+                  style={[styles.certBtn, { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline }]}
                   onPress={() => router.push({
                     pathname: '/certificate',
                     params: {
@@ -844,7 +843,7 @@ export default function CourseDetailScreen() {
                     },
                   })}
                 >
-                  <Ionicons name="ribbon" size={18} color="#fff" />
+                  <Ionicons name="ribbon" size={18} color={colors.onOrange} />
                   <Text style={styles.certBtnText}>View Certificate</Text>
                 </Pressable>
               )}
@@ -854,7 +853,7 @@ export default function CourseDetailScreen() {
                 <>
                   <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quiz</Text>
                   <Pressable
-                    style={[styles.quizCard, { backgroundColor: "#0B6FAD" }]}
+                    style={[styles.quizCard, { backgroundColor: colors.isDark ? colors.card : colors.navy, borderWidth: 2, borderColor: colors.outline }]}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       router.push({ pathname: "/quiz/[id]", params: { id: quiz.id, title: quiz.title } });
@@ -891,8 +890,8 @@ export default function CourseDetailScreen() {
                   <View style={[styles.rateCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     {reviewSubmitted ? (
                       <View style={styles.thankYouRow}>
-                        <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                        <Text style={[styles.thankYouText, { color: "#10B981" }]}>
+                        <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+                        <Text style={[styles.thankYouText, { color: colors.success }]}>
                           Thanks for your review!
                         </Text>
                       </View>
@@ -928,13 +927,13 @@ export default function CourseDetailScreen() {
                             <Pressable
                               style={[
                                 styles.submitBtn,
-                                { backgroundColor: "#0B6FAD", opacity: reviewSubmitting ? 0.6 : 1 },
+                                { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline, opacity: reviewSubmitting ? 0.6 : 1 },
                               ]}
                               onPress={handleSubmitReview}
                               disabled={reviewSubmitting}
                             >
                               {reviewSubmitting ? (
-                                <ActivityIndicator size="small" color="#FFF" />
+                                <ActivityIndicator size="small" color={colors.onOrange} />
                               ) : (
                                 <Text style={styles.submitBtnText}>
                                   {myReview ? "Update Review" : "Submit Review"}
@@ -981,7 +980,7 @@ export default function CourseDetailScreen() {
                       onPress={() => setShowAllReviews((prev) => !prev)}
                       style={styles.showAllBtn}
                     >
-                      <Text style={[styles.showAllText, { color: "#0B6FAD" }]}>
+                      <Text style={[styles.showAllText, { color: colors.primary }]}>
                         {showAllReviews ? "Show less" : `Show all ${allReviews.length} reviews →`}
                       </Text>
                     </Pressable>
@@ -1006,7 +1005,7 @@ export default function CourseDetailScreen() {
       >
         {courseCta.kind === "continue" ? (
           <Pressable
-            style={[styles.ctaBtn, { backgroundColor: "#0B6FAD" }]}
+            style={[styles.ctaBtn, { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline }]}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               const targetModuleId = lastModuleId ? String(lastModuleId) : (modules[0]?.id || "");
@@ -1014,11 +1013,11 @@ export default function CourseDetailScreen() {
             }}
           >
             <View style={styles.primaryButtonContent}>
-              <Ionicons name="play" size={18} color="#FFF" style={{ marginRight: 6 }} />
+              <Ionicons name="play" size={18} color={colors.onOrange} style={{ marginRight: 6 }} />
               <Text style={styles.ctaBtnText}>
                 {progress === 100 ? "Review Course" : progress > 0 ? `Continue Learning · ${progress}%` : "Start Learning"}
               </Text>
-              <Ionicons name="chevron-forward" size={18} color="#FFF" style={{ marginLeft: "auto" }} />
+              <Ionicons name="chevron-forward" size={18} color={colors.onOrange} style={{ marginLeft: "auto" }} />
             </View>
           </Pressable>
         ) : courseCta.kind === "checking" || courseCta.kind === "verify_failed" ? (
@@ -1050,23 +1049,23 @@ export default function CourseDetailScreen() {
               accessibilityLabel="Enroll in this free course"
             >
               <LinearGradient
-                colors={["#0B6FAD", "#17E5D3"]}
+                colors={[colors.orange, colors.orange]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.enrollGradientBtn}
               >
-                <Ionicons name="rocket" size={20} color="#FFF" style={{ marginRight: 4 }} />
+                <Ionicons name="rocket" size={20} color={colors.onOrange} style={{ marginRight: 4 }} />
                 <Text style={styles.enrollBtnText}>{isEnrolling ? "Enrolling..." : "Enroll for Free"}</Text>
               </LinearGradient>
             </Pressable>
           </View>
         ) : courseCta.kind === "sign_in" ? (
           <Pressable
-            style={[styles.ctaBtn, { backgroundColor: "#0B6FAD" }]}
+            style={[styles.ctaBtn, { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline }]}
             onPress={() => requireAuth(() => loadCourseData(true))}
             accessibilityRole="button"
           >
-            <Ionicons name="log-in-outline" size={18} color="#FFF" />
+            <Ionicons name="log-in-outline" size={18} color={colors.onOrange} />
             <Text style={styles.ctaBtnText}>Sign in to access your courses</Text>
           </Pressable>
         ) : (
@@ -1280,9 +1279,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     height: 48,
   },
-  ctaBtnText: { fontSize: 16, fontFamily: 'Fredoka_600SemiBold', color: '#FFF' },
+  ctaBtnText: { fontSize: 16, fontFamily: 'Fredoka_600SemiBold', color: '#0F172A' },
   certBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, marginBottom: 8 },
-  certBtnText: { fontSize: 15, fontFamily: 'Fredoka_600SemiBold', color: '#fff' },
+  certBtnText: { fontSize: 15, fontFamily: 'Fredoka_600SemiBold', color: '#0F172A' },
   primaryButtonContent: {
     flexDirection: "row",
     alignItems: "center",
@@ -1300,7 +1299,7 @@ const styles = StyleSheet.create({
   enrollBtnText: {
     fontSize: 16,
     fontFamily: "Fredoka_600SemiBold",
-    color: "#FFF",
+    color: "#0F172A",
   },
   tabBar: {
     flexDirection: "row",
@@ -1378,7 +1377,7 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 15,
     fontFamily: "Fredoka_700Bold",
-    color: "#FFF",
+    color: "#0F172A",
   },
   thankYouRow: {
     flexDirection: "row",
