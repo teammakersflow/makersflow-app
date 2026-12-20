@@ -58,33 +58,6 @@ export const orderService = {
   },
 
   /**
-   * @deprecated In Backend (6), order creation, inventory deduction, and invoice generation
-   * are handled atomically by the backend in POST /payments/verify.
-   * This method is retained only for backwards compatibility.
-   */
-  async checkoutOrder(dto: CheckoutOrderRequest): Promise<any> {
-    try {
-      const res = await apiClient.post<any>('/orders/checkout', {
-        total_amount: dto.total_amount,
-        subtotal: dto.subtotal ?? dto.total_amount,
-        tax_amount: dto.tax_amount ?? 0,
-        discount_amount: dto.discount_amount ?? 0,
-        order_type: dto.order_type || 'product',
-        shipping_address: dto.shipping_address || undefined,
-        items: dto.items,
-        razorpay_order_id: dto.razorpay_order_id,
-        razorpay_payment_id: dto.razorpay_payment_id,
-        promo_code: dto.promo_code || undefined,
-        coupon_id: dto.coupon_id || undefined,
-      });
-      return res?.data || res;
-    } catch (error) {
-      console.error('[OrderService] checkoutOrder error:', error);
-      throw error;
-    }
-  },
-
-  /**
    * Submits a refund request for an eligible order via POST /orders/:id/refund-request.
    * Server validates student ownership and eligibility.
    */
