@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Switch, Text, View, Alert } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Switch, Text, View, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Application from "expo-application";
@@ -8,6 +8,17 @@ import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 import { registerForPushNotifications } from "@/lib/pushNotifications";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { LoadErrorNotice } from "@/components/LoadErrorNotice";
+import {
+  LEGACY_LOCAL_PREFS_KEY,
+  PUSH_TOPICS,
+  type NotificationPreferences,
+  type PushTopic,
+} from "@/lib/notificationPreferences";
+import {
+  getNotificationPreferences,
+  setNotificationPreference,
+} from "@/services/notificationPreferencesService";
 
 // Lazy-load: importing expo-notifications at the top crashes Expo Go (SDK 53+)
 function getNotifications(): typeof import("expo-notifications") | null {
@@ -20,26 +31,17 @@ function getNotifications(): typeof import("expo-notifications") | null {
   }
 }
 
-const NOTIF_SETTINGS = [
-  { key: "lessons", label: "New Lessons", sub: "When new content is available" },
-  { key: "quiz", label: "Quiz Reminders", sub: "Reminders to take pending quizzes" },
-  { key: "streak", label: "Learning Streak", sub: "Daily reminders to keep your streak" },
-  { key: "news", label: "News & Updates", sub: "Latest educational news" },
-  { key: "offers", label: "Offers & Promotions", sub: "Deals on courses and products" },
-  { key: "progress", label: "Progress Reports", sub: "Weekly learning summary" },
-];
-
-const NOTIF_STORAGE_KEY = "@makersflow_notification_prefs";
-
 export default function NotificationsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [pushEnabled, setPushEnabled] = useState(false);
-  const [prefs, setPrefs] = useState<Record<string, boolean>>(
-    Object.fromEntries(NOTIF_SETTINGS.map((s) => [s.key, true]))
-  );
+  // Saved on the server, so the push functions can skip a switched-off topic.
+  // Before, six switches were only saved on this phone and nothing read them.
+  const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saving, setSaving] = useState<PushTopic | null>(null);
 
   useEffect(() => {
     loadPreferences();
@@ -112,42 +114,35 @@ export default function NotificationsScreen() {
   }
 
   async function loadPreferences() {
+    setLoading(true);
     try {
-      const stored = await AsyncStorage.getItem(NOTIF_STORAGE_KEY);
-      if (stored) {
-        setPrefs(JSON.parse(stored));
-      }
+      setPrefs(await getNotificationPreferences());
+      setLoadError(false);
+      // The old phone-only switches did nothing; drop what they saved.
+      AsyncStorage.removeItem(LEGACY_LOCAL_PREFS_KEY).catch(() => {});
     } catch (error) {
       console.error("Failed to load notification preferences:", error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
   }
 
-  async function savePreferences(newPrefs: Record<string, boolean>) {
+  async function toggle(topic: PushTopic) {
+    if (!prefs || saving) return;
+    const next = !prefs[topic];
+    const before = prefs;
+    setPrefs({ ...prefs, [topic]: next }); // show the change straight away
+    setSaving(topic);
     try {
-      await AsyncStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(newPrefs));
+      setPrefs(await setNotificationPreference(topic, next));
     } catch (error) {
-      console.error("Failed to save notification preferences:", error);
-      Alert.alert("Error", "Failed to save notification preferences. Please try again.");
+      console.error("Failed to save notification preference:", error);
+      setPrefs(before); // put the switch back: nothing was saved
+      Alert.alert("Save failed", "Your choice couldn't be saved. Check your connection and try again.");
+    } finally {
+      setSaving(null);
     }
-  }
-
-  async function toggle(key: string) {
-    if (!prefs[key] && !pushEnabled) {
-      Alert.alert(
-        "Notifications Disabled",
-        "You must enable push notifications to receive these updates.",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Enable", onPress: () => togglePushNotifications() }
-        ]
-      );
-      return;
-    }
-    const newPrefs = { ...prefs, [key]: !prefs[key] };
-    setPrefs(newPrefs);
-    savePreferences(newPrefs);
   }
 
   const switchProps = {
@@ -189,29 +184,46 @@ export default function NotificationsScreen() {
           </View>
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.slate }]} accessibilityRole="header">Topics</Text>
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outline }]}>
-          {NOTIF_SETTINGS.map((item, idx) => (
-            <React.Fragment key={item.key}>
-              <View style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, { color: colors.foreground }]}>{item.label}</Text>
-                  <Text style={[styles.rowSub, { color: colors.slate }]}>{item.sub}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.slate }]} accessibilityRole="header">Push alerts</Text>
+        {loading ? (
+          <View style={[styles.card, styles.loadingCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
+            <ActivityIndicator color={colors.teal} />
+          </View>
+        ) : loadError || !prefs ? (
+          <LoadErrorNotice
+            variant="card"
+            message="We couldn't load your alert settings. Please try again."
+            onRetry={loadPreferences}
+          />
+        ) : (
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+            {PUSH_TOPICS.map((item, idx) => (
+              <React.Fragment key={item.key}>
+                <View style={styles.row}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowLabel, { color: colors.foreground }]}>{item.label}</Text>
+                    <Text style={[styles.rowSub, { color: colors.slate }]}>{item.sub}</Text>
+                  </View>
+                  <Switch
+                    value={prefs[item.key]}
+                    onValueChange={() => toggle(item.key)}
+                    {...switchProps}
+                    disabled={saving !== null}
+                    accessibilityLabel={`${item.label} push alerts`}
+                  />
                 </View>
-                <Switch
-                  value={prefs[item.key]}
-                  onValueChange={() => toggle(item.key)}
-                  {...switchProps}
-                  disabled={loading}
-                  accessibilityLabel={item.label}
-                />
-              </View>
-              {idx < NOTIF_SETTINGS.length - 1 && (
-                <View style={[styles.divider, { backgroundColor: colors.line }]} />
-              )}
-            </React.Fragment>
-          ))}
-        </View>
+                {idx < PUSH_TOPICS.length - 1 && (
+                  <View style={[styles.divider, { backgroundColor: colors.line }]} />
+                )}
+              </React.Fragment>
+            ))}
+          </View>
+        )}
+
+        <Text style={[styles.footnote, { color: colors.slate }]}>
+          Turning a topic off only stops the alert on your phone. You'll still see it on the Notifications page.
+          {!pushEnabled ? " Push notifications are off on this phone, so no alerts arrive until you turn them on above." : ""}
+        </Text>
       </ScrollView>
     </View>
   );
@@ -226,4 +238,6 @@ const styles = StyleSheet.create({
   rowSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
   sectionTitle: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 },
   divider: { height: 1, marginLeft: 16 },
+  loadingCard: { padding: 24, alignItems: "center" },
+  footnote: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18, marginTop: 12, paddingHorizontal: 4 },
 });
