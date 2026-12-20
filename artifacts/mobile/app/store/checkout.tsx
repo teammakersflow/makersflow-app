@@ -954,7 +954,7 @@ export default function CheckoutScreen() {
       "Payment Failed",
       // M-13: do not claim nothing was deducted; the gateway decides that.
       (reason || "Your payment could not be completed.") +
-        "\n\nIf any amount was debited, the order will be confirmed automatically or the amount returned by the payment provider. Check My Orders.",
+        "\n\nIf money was debited, don't pay again: check My Orders in a few minutes, and contact support if the order isn't there.",
       [
         { text: "Try Again" },
         { text: "Cancel", style: "cancel" },
@@ -1413,7 +1413,7 @@ export default function CheckoutScreen() {
           // M-13: the pending marker is kept; a completed payment is confirmed by the server webhook.
           Alert.alert(
             "Payment not completed",
-            "If you finished paying before closing, your order will be confirmed automatically and appear in My Orders.",
+            "If you finished paying before closing, don't pay again: check My Orders in a few minutes, and contact support if the order isn't there.",
           );
         }}
       />
