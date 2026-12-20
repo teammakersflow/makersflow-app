@@ -50,12 +50,14 @@ export const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
 let cachedSellerSettings: SellerSettings | null = null;
 
 /**
- * Fetches a single setting by key from the NestJS backend (GET /settings/:key).
+ * Fetches a single setting by key from the NestJS backend (GET /settings/public/:key).
+ * Public route: shipping fees and invoice seller details only. Other keys
+ * answer 404 (null here). The admin-only GET /settings/:key refuses students.
  */
 export async function getSetting(key: string): Promise<SettingItem | null> {
   if (!key) return null;
   try {
-    const response = await apiClient.get<any>(`/settings/${encodeURIComponent(key)}`);
+    const response = await apiClient.get<any>(`/settings/public/${encodeURIComponent(key)}`);
     const raw = response?.data !== undefined && response?.success !== undefined ? response.data : response;
 
     if (!raw || typeof raw !== 'object') {
@@ -80,12 +82,13 @@ export async function getSetting(key: string): Promise<SettingItem | null> {
 }
 
 /**
- * Fetches multiple settings from the NestJS backend (GET /settings?keys=...).
+ * Fetches multiple settings from the NestJS backend (GET /settings/public?keys=...).
+ * Public route, so it works for every student, not only admins.
  */
 export async function getSettings(keys?: string[]): Promise<SettingItem[]> {
   try {
     const query = keys && keys.length > 0 ? `?keys=${encodeURIComponent(keys.join(','))}` : '';
-    const response = await apiClient.get<any>(`/settings${query}`);
+    const response = await apiClient.get<any>(`/settings/public${query}`);
     const rawList = Array.isArray(response)
       ? response
       : (Array.isArray(response?.data) ? response.data : []);
