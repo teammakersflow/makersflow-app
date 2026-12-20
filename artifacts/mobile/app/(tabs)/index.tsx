@@ -853,12 +853,17 @@ function StreakCarousel({
     },
   ];
 
+  const [slideW, setSlideW] = useState(SCREEN_WIDTH);
   return (
     <View style={styles.carouselSection}>
       <FlatList
         data={streakData}
         horizontal
         pagingEnabled
+        onLayout={(e) => {
+          const w = Math.round(e.nativeEvent.layout.width);
+          if (w > 0 && w !== slideW) setSlideW(w);
+        }}
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={(e) => {
           const slideSize = e.nativeEvent.layoutMeasurement.width;
@@ -867,7 +872,7 @@ function StreakCarousel({
         }}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <View style={styles.streakCardWrapper}>
+          <View style={[styles.streakCardWrapper, { width: slideW }]}>
             <Sticker contentStyle={styles.streakCard}>
               <TintIcon icon={item.icon} tint={item.tint} size={60} />
               <View style={styles.streakContent}>
