@@ -25,7 +25,9 @@ describe("Google Play Billing service", () => {
   test("purchases are sent to the server's verify route, tagged with the student's account", () => {
     assert.match(svc, /'\/payments\/google-play\/verify'/);
     assert.match(svc, /purchase_token: token/);
-    assert.match(svc, /obfuscatedAccountId: String\(userId\)/);
+    assert.match(svc, /CryptoDigestAlgorithm\.SHA256, String\(userId\)/);
+    assert.match(svc, /obfuscatedAccountId: accountHash/);
+    assert.doesNotMatch(svc, /obfuscatedAccountId: String\(userId\)/);
   });
 
   test("the app never confirms delivery itself: only the server acknowledges", () => {
@@ -81,5 +83,20 @@ describe("Google Play Billing on the course page (M1-4)", () => {
 
   test("the course page re-checks unconfirmed purchases once per course", () => {
     assert.match(page, /playRestoreTried\.has\(pid\)/);
+  });
+});
+
+describe("Google Play Billing server answers (verify route)", () => {
+  const svc = read("services/playBillingService.ts");
+
+  test("only 'unlocked' counts as owned; 'cancelled' is not owned", () => {
+    assert.match(svc, /status === 'unlocked'\) return \{ status: 'owned'/);
+    assert.match(svc, /status === 'cancelled'\)[\s\S]{0,80}status: 'failed'/);
+    assert.doesNotMatch(svc, /return \{ status: 'owned', courseId: data\?\.course_id \?\? data\?\.courseId/);
+  });
+
+  test("409 and 503 get clear messages", () => {
+    assert.match(svc, /status === 409\)/);
+    assert.match(svc, /status === 503\)/);
   });
 });
