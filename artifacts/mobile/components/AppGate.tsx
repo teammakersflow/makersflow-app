@@ -19,6 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import * as Application from "expo-application";
 import { useAuth } from "@/context/AuthContext";
+import { isPlayBillingEnabled, restorePurchases } from "@/services/playBillingService";
 import { registerForPushNotifications } from "@/lib/pushNotifications";
 
 const BIOMETRIC_KEY = "makersflow_biometric_enabled";
@@ -57,6 +58,19 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         // L-25: refresh the token silently on resume; no permission prompt.
         registerForPushNotifications(user.id, { prompt: false }).catch(() => {});
       }
+    });
+    return () => sub.remove();
+  }, [user?.id]);
+
+  // Google Play course purchases: resend any purchase our server hasn't
+  // confirmed yet (app closed mid-purchase, or a pending UPI payment that has
+  // since completed). Google refunds unconfirmed purchases after 3 days.
+  // Does nothing unless PLAY_BILLING_COURSES is on (Android only).
+  useEffect(() => {
+    if (!user?.id || !isPlayBillingEnabled()) return;
+    restorePurchases().catch(() => {});
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") restorePurchases().catch(() => {});
     });
     return () => sub.remove();
   }, [user?.id]);

@@ -43,3 +43,13 @@ describe("Google Play Billing service", () => {
     assert.match(svc, /ErrorCode\.AlreadyOwned[\s\S]{0,200}restorePurchases\(\)/);
   });
 });
+
+describe("Google Play Billing restore at launch (M1-3)", () => {
+  const gate = read("components/AppGate.tsx");
+
+  test("AppGate resends unconfirmed purchases when signed in and when the app returns to the front", () => {
+    assert.match(gate, /from "@\/services\/playBillingService"/);
+    assert.match(gate, /if \(!user\?\.id \|\| !isPlayBillingEnabled\(\)\) return;\s*restorePurchases\(\)/);
+    assert.match(gate, /nextState === "active"\) restorePurchases\(\)/);
+  });
+});
