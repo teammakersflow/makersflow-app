@@ -1,0 +1,45 @@
+// Google Play Billing for courses (M1-2). Run: node --test artifacts/mobile/tests/*.test.ts
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
+
+describe("Google Play Billing service", () => {
+  const svc = read("services/playBillingService.ts");
+  const commerce = read("constants/commerce.ts");
+
+  test("the new switch exists and is off; the old Razorpay course switch stays off", () => {
+    assert.match(commerce, /export const PLAY_BILLING_COURSES = false as const;/);
+    assert.match(commerce, /export const DIGITAL_COURSE_PURCHASES_IN_APP = false as const;/);
+  });
+
+  test("billing only runs on Android with the switch on", () => {
+    assert.match(svc, /PLAY_BILLING_COURSES && Platform\.OS === 'android'/);
+    assert.match(svc, /if \(!isPlayBillingEnabled\(\)\) return false;/);
+  });
+
+  test("purchases are sent to the server's verify route, tagged with the student's account", () => {
+    assert.match(svc, /'\/payments\/google-play\/verify'/);
+    assert.match(svc, /purchase_token: token/);
+    assert.match(svc, /obfuscatedAccountId: String\(userId\)/);
+  });
+
+  test("the app never confirms delivery itself: only the server acknowledges", () => {
+    assert.doesNotMatch(svc, /\bfinishTransaction\s*\(/);
+    assert.doesNotMatch(svc, /import\s*\{[^}]*\bfinishTransaction\b[^}]*\}\s*from 'expo-iap'/);
+  });
+
+  test("pending purchases are not unlocked, and restore only resends unconfirmed purchases", () => {
+    assert.match(svc, /purchaseState === 'pending'[\s\S]{0,200}status: 'pending'/);
+    assert.match(svc, /isAcknowledgedAndroid === true\) continue;/);
+  });
+
+  test("cancel and already-owned are handled", () => {
+    assert.match(svc, /ErrorCode\.UserCancelled/);
+    assert.match(svc, /ErrorCode\.AlreadyOwned[\s\S]{0,200}restorePurchases\(\)/);
+  });
+});
