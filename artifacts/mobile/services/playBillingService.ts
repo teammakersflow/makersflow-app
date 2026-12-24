@@ -21,6 +21,7 @@ import {
   requestPurchase,
 } from 'expo-iap';
 import type { Purchase } from 'expo-iap';
+import * as Crypto from 'expo-crypto';
 
 import { apiClient } from '@/lib/auth/apiClient';
 import { PLAY_BILLING_COURSES } from '@/constants/commerce';
@@ -47,6 +48,23 @@ const priceCache = new Map<string, CoursePrice>();
 const waiting = new Map<string, (result: BuyResult) => void>();
 const inFlight = new Set<string>();
 
+/**
+ * One-way hash of the user id (SHA-256, lowercase hex, 64 chars). Google asks
+ * for a hashed value in obfuscatedAccountId; the server compares the same hash.
+ */
+export async function hashAccountId(userId: string | number): Promise<string> {
+  const hex = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, String(userId));
+  return hex.toLowerCase();
+}
+
+function messageForError(err: any): string {
+  const status = err?.response?.status ?? err?.status;
+  if (status === 409) return 'This purchase belongs to another account. Sign in with the account you bought it with.';
+  if (status === 503) return "Purchases aren't available right now. Please try again later.";
+  if (status === 400) return "This purchase couldn't be verified.";
+  return err?.response?.data?.message || err?.message || 'Could not confirm the purchase';
+}
+
 export function isPlayBillingEnabled(): boolean {
   return PLAY_BILLING_COURSES && Platform.OS === 'android';
 }
@@ -66,17 +84,25 @@ async function verifyWithServer(purchase: Purchase): Promise<BuyResult> {
   if (inFlight.has(token)) return { status: 'pending' };
   inFlight.add(token);
   try {
+    const price = priceCache.get(purchase.productId);
     const res: any = await apiClient.post<any>(VERIFY_PATH, {
       product_id: purchase.productId,
       purchase_token: token,
       order_id: (purchase as any).transactionId ?? null,
+      // Optional, only for the admin order amount; the server trusts Google.
+      ...(price && typeof price.price === 'number'
+        ? { price_amount_micros: String(Math.round(price.price * 1_000_000)), currency: price.currency }
+        : {}),
     });
     const data = res && typeof res === 'object' && 'data' in res && res.data !== undefined ? res.data : res;
+    if (data?.status === 'unlocked') return { status: 'owned', courseId: data?.course_id ?? null };
     if (data?.status === 'pending') return { status: 'pending' };
-    return { status: 'owned', courseId: data?.course_id ?? data?.courseId ?? null };
+    if (data?.status === 'cancelled') {
+      return { status: 'failed', message: 'This purchase was cancelled or refunded, so the course is not unlocked.' };
+    }
+    return { status: 'failed', message: 'Could not confirm the purchase' };
   } catch (err: any) {
-    const message = err?.response?.data?.message || err?.message || 'Could not confirm the purchase';
-    return { status: 'failed', message: String(message) };
+    return { status: 'failed', message: String(messageForError(err)) };
   } finally {
     inFlight.delete(token);
   }
@@ -174,8 +200,9 @@ export async function buyCourse(productId: string, userId: string): Promise<BuyR
     setTimeout(() => settle(productId, { status: 'pending' }), BUY_TIMEOUT_MS);
   });
   try {
+    const accountHash = await hashAccountId(userId);
     await requestPurchase({
-      request: { google: { skus: [productId], obfuscatedAccountId: String(userId) } },
+      request: { google: { skus: [productId], obfuscatedAccountId: accountHash } },
       type: 'in-app',
     } as any);
   } catch (err: any) {
