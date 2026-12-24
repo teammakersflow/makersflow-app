@@ -67,6 +67,7 @@
     "expo-dev-client": "^6.0.21",
     "expo-device": "~8.0.10",
     "expo-file-system": "~19.0.24",
+    "expo-iap": "3.4.13",
     "expo-notifications": "^0.32.17",
     "expo-print": "~15.0.8",
     "expo-screen-orientation": "^9.0.9",
