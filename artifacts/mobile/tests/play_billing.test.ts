@@ -53,3 +53,33 @@ describe("Google Play Billing restore at launch (M1-3)", () => {
     assert.match(gate, /nextState === "active"\) restorePurchases\(\)/);
   });
 });
+
+describe("Google Play Billing on the course page (M1-4)", () => {
+  const page = read("app/course/[id].tsx");
+  const buyBlock = page.slice(page.indexOf("not_owned + Google Play Billing"), page.indexOf("// not_owned: informational only"));
+
+  test("the Buy button only shows with billing on, a Play product ID and Google's price", () => {
+    assert.match(page, /isPlayBillingEnabled\(\) && course\.playProductId && playPrice \?/);
+    assert.ok(buyBlock.includes("handleBuyCourse"));
+  });
+
+  test("with billing off, the old informational text is still there", () => {
+    assert.match(page, /This course is not available on this account\./);
+  });
+
+  test("the buy flow never mentions the website or Razorpay", () => {
+    assert.ok(buyBlock.length > 0);
+    // Check what students see, not our own code comments.
+    const visible = buyBlock.replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(visible, /website|makersflow\.in|razorpay|www\./i);
+  });
+
+  test("pending and failed states are shown, and owned reloads the course", () => {
+    assert.match(page, /Payment pending\. The course unlocks as soon as Google Play confirms your payment\./);
+    assert.match(page, /result\.status === "owned"\)[\s\S]{0,120}loadCourseData\(true\)/);
+  });
+
+  test("the course page re-checks unconfirmed purchases once per course", () => {
+    assert.match(page, /playRestoreTried\.has\(pid\)/);
+  });
+});

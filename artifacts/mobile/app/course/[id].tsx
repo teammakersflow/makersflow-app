@@ -46,6 +46,10 @@ import { homeRepository } from "@/repositories/homeRepository";
 import { coursesRepository } from "@/repositories/coursesRepository";
 // C-5 (2026-11-10): no in-app purchase of digital courses (consumption-only release).
 import { DIGITAL_COURSE_PURCHASES_IN_APP } from "@/constants/commerce";
+import { buyCourse, isPlayBillingEnabled, loadCoursePrices, restorePurchases } from "@/services/playBillingService";
+
+// Courses whose Google Play purchases were already re-checked this session.
+const playRestoreTried = new Set<string>();
 import { decideCourseCta, isFreeCourse, coursePriceLabel, hasActiveAccess } from "@/lib/courseAccess";
 import { fetchCourseKit, CourseKitResponse } from "@/services/courseKitService";
 import { CourseKitCard } from "@/components/CourseKitCard";
@@ -66,6 +70,10 @@ export default function CourseDetailScreen() {
   const [modules, setModules] = useState<any[]>([]);
   const [lessonsProgress, setLessonsProgress] = useState<any[]>([]);
   const [isEnrolled, setIsEnrolled] = useState(false);
+  // Google Play Billing (only used when PLAY_BILLING_COURSES is on, Android).
+  const [playPrice, setPlayPrice] = useState<string | null>(null);
+  const [buyState, setBuyState] = useState<"idle" | "buying" | "pending" | "failed">("idle");
+  const [buyError, setBuyError] = useState<string | null>(null);
   const [enrollmentStatusKnown, setEnrollmentStatusKnown] = useState(false);
   const [enrollmentCheckFailed, setEnrollmentCheckFailed] = useState(false);
   const [enrollment, setEnrollment] = useState<any>(null);
@@ -157,6 +165,7 @@ export default function CourseDetailScreen() {
           level: courseData.level ? (courseData.level.charAt(0).toUpperCase() + courseData.level.slice(1)) : "Beginner",
           price: courseData.price || 0,
           isFree: courseData.is_free,
+          playProductId: (courseData as any).play_product_id ?? null,
           images: images.length > 0 ? images : null,
           thumbnail: images.length > 0
             ? { uri: images[0] }
@@ -168,6 +177,20 @@ export default function CourseDetailScreen() {
           tags: [courseData.category || "Robotics"],
         };
         setCourse(mappedCourse);
+        if (isPlayBillingEnabled() && mappedCourse.playProductId) {
+          const pid = String(mappedCourse.playProductId);
+          loadCoursePrices([pid])
+            .then((prices) => setPlayPrice(prices.get(pid)?.displayPrice ?? null))
+            .catch(() => setPlayPrice(null));
+          if (!playRestoreTried.has(pid)) {
+            playRestoreTried.add(pid);
+            restorePurchases()
+              .then((results) => {
+                if (results.some((r) => r.productId === pid && r.result.status === "owned")) loadCourseData(true);
+              })
+              .catch(() => {});
+          }
+        }
       }
     } catch (error) {
       console.warn("[CourseDetail] Live query failed, checking offline cache:", error);
@@ -193,6 +216,7 @@ export default function CourseDetailScreen() {
           level: cachedCourse.level ? (cachedCourse.level.charAt(0).toUpperCase() + cachedCourse.level.slice(1)) : "Beginner",
           price: cachedCourse.price || 0,
           isFree: cachedCourse.is_free,
+          playProductId: cachedCourse.play_product_id ?? cachedCourse.playProductId ?? null,
           images: images.length > 0 ? images : null,
           thumbnail: images.length > 0
             ? { uri: images[0] }
@@ -423,6 +447,27 @@ export default function CourseDetailScreen() {
       });
       showToast(wasAdded ? 'Added to Favorites' : 'Removed from Favorites');
     });
+  };
+
+  const handleBuyCourse = async () => {
+    const pid = course?.playProductId;
+    if (!pid || !user?.id || buyState === "buying" || buyState === "pending") return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setBuyError(null);
+    setBuyState("buying");
+    const result = await buyCourse(String(pid), String(user.id));
+    if (result.status === "owned") {
+      setBuyState("idle");
+      showToast("Course unlocked");
+      loadCourseData(true);
+    } else if (result.status === "pending") {
+      setBuyState("pending");
+    } else if (result.status === "cancelled") {
+      setBuyState("idle");
+    } else {
+      setBuyState("failed");
+      setBuyError(result.message);
+    }
   };
 
   const handleEnrollNow = async () => {
@@ -1068,6 +1113,44 @@ export default function CourseDetailScreen() {
             <Ionicons name="log-in-outline" size={18} color={colors.onOrange} />
             <Text style={styles.ctaBtnText}>Sign in to access your courses</Text>
           </Pressable>
+        ) : isPlayBillingEnabled() && course.playProductId && playPrice ? (
+          // not_owned + Google Play Billing: Google's price and a Buy button.
+          // Never mention the website or its price here (Google Play payments policy).
+          <View style={{ gap: 6 }}>
+            {buyState === "pending" ? (
+              <Text style={{ color: colors.mutedForeground, fontSize: 12, textAlign: "center", fontFamily: "Inter_400Regular" }} accessibilityRole="alert">
+                Payment pending. The course unlocks as soon as Google Play confirms your payment.
+              </Text>
+            ) : buyState === "failed" ? (
+              <Text style={{ color: colors.peachInk, fontSize: 12, textAlign: "center", fontFamily: "Inter_400Regular" }} accessibilityRole="alert">
+                {buyError ? `Payment didn't go through: ${buyError}` : "Payment didn't go through."} You can try again.
+              </Text>
+            ) : null}
+            <View style={styles.ctaRow}>
+              <View style={{ justifyContent: "center" }}>
+                <Text style={[styles.ctaPrice, { color: colors.foreground }]}>{playPrice}</Text>
+              </View>
+              <Pressable
+                style={{ flex: 1, height: 56, opacity: buyState === "pending" ? 0.6 : 1 }}
+                onPress={handleBuyCourse}
+                disabled={buyState === "buying" || buyState === "pending"}
+                accessibilityRole="button"
+                accessibilityLabel={`Buy this course for ${playPrice}`}
+              >
+                <LinearGradient
+                  colors={[colors.orange, colors.orange]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.enrollGradientBtn}
+                >
+                  <Ionicons name="cart" size={20} color={colors.onOrange} style={{ marginRight: 4 }} />
+                  <Text style={styles.enrollBtnText}>
+                    {buyState === "buying" ? "Opening Google Play..." : buyState === "pending" ? "Payment pending" : "Buy course"}
+                  </Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          </View>
         ) : (
           // not_owned: informational only. No price, purchase button or external link (C-5).
           <View style={{ paddingVertical: 10, gap: 4 }} accessibilityRole="text">
