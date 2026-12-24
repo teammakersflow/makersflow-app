@@ -100,3 +100,21 @@ describe("Google Play Billing server answers (verify route)", () => {
     assert.match(svc, /status === 503\)/);
   });
 });
+
+describe("Help and FAQ for in-app purchases (M1-7)", () => {
+  const help = read("app/settings/help.tsx");
+  const playFaqs = help.slice(help.indexOf("const PLAY_FAQS"), help.indexOf("const ENROLL_FAQ"));
+
+  test("the purchase FAQs only show when Google Play billing is on", () => {
+    assert.match(help, /const VISIBLE_FAQS = isPlayBillingEnabled\(\)/);
+    assert.match(help, /\{VISIBLE_FAQS\.map\(/);
+  });
+
+  test("they never mention the website or Razorpay, and refunds go through Google Play", () => {
+    assert.ok(playFaqs.length > 0);
+    const visible = playFaqs.replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(visible, /website|makersflow\.in|razorpay|www\./i);
+    assert.match(visible, /refunds are handled by Google Play/);
+  });
+});
+
