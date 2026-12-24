@@ -4,6 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { isPlayBillingEnabled } from "@/services/playBillingService";
 
 const FAQS = [
   { q: "How do I create an account on MakersFlow?", a: "Download the MakersFlow app and tap Sign Up. Enter your name, email, phone number, grade, and school. You can also sign up using your Google account for faster registration." },
@@ -20,6 +21,20 @@ const FAQS = [
   },
   { q: "The app is not loading or showing an error. What should I do?", a: "Try these steps:\n1. Check your internet connection.\n2. Close and reopen the app.\n3. Clear the app cache from phone settings.\n4. Update the app from the Play Store.\nIf the issue persists, contact us at team.makersflow@gmail.com." },
 ];
+
+// Shown only when course purchases through Google Play are switched on.
+// Never mention the website or its prices here (Google Play payments policy).
+const PLAY_FAQS = [
+  { q: "How do I buy a premium course?", a: "Open the course and tap Buy course. Payment is handled securely by Google Play, using the payment methods Google Play offers you. The course unlocks as soon as Google Play confirms your payment." },
+  { q: "My payment is pending. What happens?", a: "Some payment methods, such as UPI, can take a little while to complete. You don't need to pay again: the course unlocks automatically once Google Play confirms your payment. Opening the app again also checks for it." },
+  { q: "I bought a course, but it's still locked.", a: "Make sure you are signed in with the same account you used to buy it, then close and reopen the app or pull down to refresh on the course page. If it's still locked, contact us at team.makersflow@gmail.com with your Google Play order ID (it starts with GPA.), which you'll find in your Google Play order history." },
+  { q: "Can I get a refund for a course bought in the app?", a: "Course purchases made in the app are processed by Google Play, so refunds are handled by Google Play under Google Play's refund policy. You can request one from your Google Play order history. If a purchase is refunded, access to that course is removed." },
+];
+
+const ENROLL_FAQ = FAQS.findIndex((f) => f.q === "How do I enroll in a course?");
+const VISIBLE_FAQS = isPlayBillingEnabled()
+  ? [...FAQS.slice(0, ENROLL_FAQ + 1), ...PLAY_FAQS, ...FAQS.slice(ENROLL_FAQ + 1)]
+  : FAQS;
 
 export default function HelpScreen() {
   const colors = useColors();
@@ -75,7 +90,7 @@ export default function HelpScreen() {
 
         <Text style={[styles.faqTitle, { color: colors.foreground }]} accessibilityRole="header">Frequently Asked Questions</Text>
 
-        {FAQS.map((faq, idx) => {
+        {VISIBLE_FAQS.map((faq, idx) => {
           const open = expanded === idx;
           return (
             <Pressable
