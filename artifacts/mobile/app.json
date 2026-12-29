@@ -2,7 +2,7 @@
   "expo": {
     "name": "MAKERSFLOW",
     "slug": "mobile",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "orientation": "portrait",
     "icon": "./assets/images/logos/icon.png",
     "scheme": "makersflow",
@@ -13,7 +13,7 @@
       "resizeMode": "contain",
       "backgroundColor": "#0B6FAD"
     },
-    "runtimeVersion": "1.0.11",
+    "runtimeVersion": "1.0.12",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.makersflow.app",
@@ -78,7 +78,7 @@
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
       ],
-      "versionCode": 21
+      "versionCode": 22
     },
     "web": {
       "bundler": "metro",
