@@ -1,3 +1,5 @@
+import { AppState } from "react-native";
+import { useEffect } from "react";
 import { safeInAppLink } from "@/lib/notificationRouting";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -17,14 +19,16 @@ import {
 } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SPACING } from "@/constants/spacing";
+import { ScreenHeader } from "@/components/ScreenHeader";
+import { EmptyState } from "@/components/EmptyState";
+import { LoadErrorNotice } from "@/components/LoadErrorNotice";
+import type { Tint } from "@/components/mf";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { notificationService } from "@/services/notificationService";
 import { announcementService } from "@/services/announcementService";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { cacheManager } from "@/services/cacheManager";
-import { useRealtimeNotifications } from "@/lib/realtimeNotifications";
 
 export const ANNOUNCEMENTS_LAST_SEEN_KEY = "announcements_last_seen";
 
@@ -50,26 +54,16 @@ const TYPE_ICON: Record<string, string> = {
   success: "checkmark-circle",
 };
 
-const TYPE_BG: Record<string, string> = {
-  course: "#E8F4F9",
-  order: "#FFFBEB",
-  offer: "#FDF2F8",
-  system: "#F0FDF4",
-  announcement: "#DCF7F4",
-  info: "#F0FDF4",
-  warning: "#FEF2F2",
-  success: "#F0FDF4",
-};
-
-const TYPE_COLOR: Record<string, string> = {
-  course: "#0B6FAD",
-  order: "#F59E0B",
-  offer: "#EC4899",
-  system: "#10B981",
-  announcement: "#0B6FAD",
-  info: "#10B981",
-  warning: "#EF4444",
-  success: "#10B981",
+// Redesign: type colours from the theme tints (work in light and dark).
+const TYPE_TINT: Record<string, Tint> = {
+  course: "ice",
+  order: "butter",
+  offer: "blush",
+  system: "mint",
+  announcement: "mint",
+  info: "mint",
+  warning: "peach",
+  success: "sprout",
 };
 
 function timeAgo(iso: string): string {
@@ -93,9 +87,9 @@ export default function NotificationsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   const [isOfflineCached, setIsOfflineCached] = useState(false);
+  // A failed load must not look like "No notifications yet".
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
     if (!user?.id) {
@@ -108,10 +102,19 @@ export default function NotificationsScreen() {
     try {
       const lastSeen = await AsyncStorage.getItem(ANNOUNCEMENTS_LAST_SEEN_KEY);
 
+      // Each source may fail on its own. Before, a failure became an empty
+      // list: the screen said "No notifications yet" and that empty list was
+      // written over the offline copy.
+      let failedSources = 0;
       const [personal, broadcast] = await Promise.all([
-        notificationService.getMyNotifications().catch(() => []),
-        announcementService.getActiveAnnouncements().catch(() => []),
+        notificationService.getMyNotifications().catch(() => { failedSources++; return []; }),
+        announcementService.getActiveAnnouncements().catch(() => { failedSources++; return []; }),
       ]);
+      // Nothing loaded and something failed (offline, server down): use the
+      // offline copy below instead of showing an empty list.
+      if (failedSources > 0 && (personal ?? []).length === 0 && (broadcast ?? []).length === 0) {
+        throw new Error("Notifications could not be loaded");
+      }
 
       const personalItems: AppNotification[] = (personal ?? []).map((p: any) => ({
         id: String(p.id),
@@ -140,15 +143,22 @@ export default function NotificationsScreen() {
       );
       setItems(merged);
       setIsOfflineCached(false);
+      setLoadError(failedSources > 0);
 
-      await cacheManager.write(cacheKey, merged);
-      await AsyncStorage.setItem(ANNOUNCEMENTS_LAST_SEEN_KEY, new Date().toISOString());
+      // Only a complete load replaces the offline copy and the "last seen" time.
+      if (failedSources === 0) {
+        await cacheManager.write(cacheKey, merged);
+        await AsyncStorage.setItem(ANNOUNCEMENTS_LAST_SEEN_KEY, new Date().toISOString());
+      }
     } catch (e) {
       if (__DEV__) console.error("[Notifications] load failed, checking offline cache:", e);
       const cached = await cacheManager.read<AppNotification[]>(cacheKey, CACHE_TTL);
       if (cached && cached.length > 0) {
         setItems(cached);
         setIsOfflineCached(true);
+        setLoadError(false);
+      } else {
+        setLoadError(true);
       }
     } finally {
       setLoading(false);
@@ -162,17 +172,16 @@ export default function NotificationsScreen() {
     }, [load])
   );
 
-  // ── Live updates ──────────────────────────────────────────────────────────
-  // Without this the list only refreshed on focus, so anything published while
-  // the user sat on this screen never showed up.
-  useRealtimeNotifications(user?.id, {
-    onNotification: (n) => {
-      setItems((prev) => {
-        if (prev.some((x) => x.id === n.id)) return prev;
-        return [{ ...n, is_read: false }, ...prev];
-      });
-    },
-  });
+  // ── Refresh when the app comes back to the front ──
+  // Live updates used Supabase, which doesn't run on our server. The list
+  // already reloads each time this screen opens; this also reloads it when
+  // the user returns to the app while on this screen.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") load();
+    });
+    return () => sub.remove();
+  }, [load]);
 
   async function markRead(n: AppNotification) {
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
@@ -243,137 +252,160 @@ export default function NotificationsScreen() {
   }
 
   const unreadCount = items.filter((n) => !n.is_read).length;
+  const removeColor = colors.isDark ? colors.orange : colors.destructive;
+  const retry = () => {
+    setRefreshing(true);
+    load();
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.header,
-          { paddingTop: topPad + 12, borderBottomColor: colors.border, backgroundColor: colors.background },
-        ]}
-      >
-        <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
-          style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <Ionicons name="arrow-back" size={20} color="#0B6FAD" />
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Notifications</Text>
-        {unreadCount > 0 ? (
-          <Pressable onPress={markAllRead} hitSlop={8}>
-            <Text style={[styles.markAll, { color: "#0B6FAD" }]}>Mark all read</Text>
-          </Pressable>
-        ) : (
-          <View style={{ width: 80 }} />
-        )}
-      </View>
+      <ScreenHeader
+        title="Notifications"
+        onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+        right={
+          unreadCount > 0 ? (
+            <Pressable
+              onPress={markAllRead}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Mark all ${unreadCount} as read`}
+              style={({ pressed }) => [styles.markAllBtn, { borderColor: colors.outline, backgroundColor: pressed ? colors.cloud : colors.card }]}
+            >
+              <Ionicons name="checkmark-done" size={15} color={colors.foreground} />
+              <Text style={[styles.markAll, { color: colors.foreground }]}>Mark all read</Text>
+            </Pressable>
+          ) : undefined
+        }
+      />
 
       {isOfflineCached && (
-        <View style={{ backgroundColor: "#FEF3C7", paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 6, borderBottomWidth: 1, borderBottomColor: "#FDE68A" }}>
-          <Ionicons name="cloud-offline" size={16} color="#D97706" />
-          <Text style={{ color: "#92400E", fontSize: 13, fontFamily: "Inter_600SemiBold" }}>
-            Offline — showing cached notifications
+        <View style={[styles.offlineBar, { backgroundColor: colors.butter, borderBottomColor: colors.line }]}>
+          <Ionicons name="cloud-offline-outline" size={16} color={colors.butterInk} />
+          <Text style={{ color: colors.butterInk, fontSize: 13, fontFamily: "Inter_600SemiBold", flex: 1 }}>
+            You're offline. Showing saved notifications.
           </Text>
         </View>
       )}
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color="#0B6FAD" size="large" />
+          <ActivityIndicator color={colors.teal} size="large" />
         </View>
       ) : items.length === 0 ? (
-        <View style={styles.center}>
-          <View style={[styles.emptyIcon, { backgroundColor: "#DCF7F4" }]}>
-            <Ionicons name="notifications-off" size={40} color="#0B6FAD" />
+        loadError ? (
+          <View style={{ padding: 16 }}>
+            <LoadErrorNotice
+              variant="card"
+              message="We couldn't load your notifications. Please try again."
+              onRetry={retry}
+              retrying={refreshing}
+            />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-            {isOfflineCached ? "No cached notifications" : "No notifications yet"}
-          </Text>
-          <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-            {isOfflineCached
-              ? "Connect to the internet to fetch your latest notifications."
-              : "Course updates, offers and order updates will appear here."}
-          </Text>
-        </View>
+        ) : (
+          <EmptyState
+            icon="notifications-off-outline"
+            title="No notifications yet"
+            message="Course updates, offers and order updates will appear here."
+            style={styles.center}
+          />
+        )
       ) : (
         <FlatList
           data={items}
           keyExtractor={(n) => n.id}
           contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}
+          ListHeaderComponent={
+            loadError ? (
+              <View style={{ marginBottom: 12 }}>
+                <LoadErrorNotice
+                  message="Some notifications couldn't load."
+                  onRetry={retry}
+                  retrying={refreshing}
+                />
+              </View>
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                load();
-              }}
-              colors={['#0B6FAD']}
+              onRefresh={retry}
+              colors={[colors.teal]}
+              tintColor={colors.teal}
             />
           }
-          renderItem={({ item }) => (
-            <View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: item.is_read ? colors.card : "#DCF7F4",
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Pressable
-                onPress={() => handlePress(item)}
-                style={{ flex: 1, flexDirection: "row", gap: 12 }}
-              >
-                <View style={[
-                  styles.typeIcon,
+          renderItem={({ item }) => {
+            const tint = TYPE_TINT[item.type ?? "system"] ?? "ice";
+            return (
+              <View
+                style={[
+                  styles.card,
                   {
-                    backgroundColor: TYPE_BG[item.type ?? "system"] ?? "#E8F4F9",
-                  }
-                ]}>
-                  <Ionicons
-                    name={(TYPE_ICON[item.type ?? "system"] ?? "notifications") as any}
-                    size={16}
-                    color={TYPE_COLOR[item.type ?? "system"] ?? "#0B6FAD"}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.cardTopRow}>
-                    <Text
-                      style={[
-                        styles.cardTitle,
-                        {
-                          color: colors.foreground,
-                          fontFamily: item.is_read ? "Inter_400Regular" : "Fredoka_600SemiBold",
-                          fontWeight: item.is_read ? "500" : "700",
-                        }
-                      ]}
-                      numberOfLines={2}
-                    >
-                      {item.title}
-                    </Text>
-                    {!item.is_read && <View style={[styles.unreadDot, { backgroundColor: "#0B6FAD" }]} />}
-                  </View>
-                  {!!item.body && (
-                    <Text style={[styles.cardBody, { color: colors.mutedForeground }]} numberOfLines={3}>
-                      {item.body}
-                    </Text>
-                  )}
-                  <Text style={[styles.cardTime, { color: colors.mutedForeground }]}>{timeAgo(item.created_at)}</Text>
-                </View>
-              </Pressable>
-
-              <Pressable
-                onPress={() => handleDelete(item)}
-                style={({ pressed }) => [
-                  styles.deleteBtn,
-                  { opacity: pressed ? 0.6 : 1 }
+                    backgroundColor: item.is_read ? colors.card : colors.mint,
+                    borderColor: item.is_read ? colors.line : colors.outline,
+                  },
                 ]}
-                hitSlop={12}
               >
-                <Ionicons name="trash-outline" size={18} color="#EF4444" />
-              </Pressable>
-            </View>
-          )}
+                <Pressable
+                  onPress={() => handlePress(item)}
+                  style={{ flex: 1, flexDirection: "row", gap: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.is_read ? "" : "Unread. "}${item.title}. ${timeAgo(item.created_at)}`}
+                >
+                  <View style={[styles.typeIcon, { backgroundColor: colors[tint], borderColor: item.is_read ? "transparent" : colors.outline }]}>
+                    <Ionicons
+                      name={(TYPE_ICON[item.type ?? "system"] ?? "notifications") as any}
+                      size={16}
+                      color={colors[`${tint}Ink` as const]}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.cardTopRow}>
+                      <Text
+                        style={[
+                          styles.cardTitle,
+                          {
+                            color: colors.foreground,
+                            fontFamily: item.is_read ? "Inter_500Medium" : "Fredoka_600SemiBold",
+                          },
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {item.title}
+                      </Text>
+                      {!item.is_read && <View style={[styles.unreadDot, { backgroundColor: colors.orange }]} />}
+                    </View>
+                    {!!item.body && (
+                      <Text style={[styles.cardBody, { color: colors.bodySlate }]} numberOfLines={3}>
+                        {item.body}
+                      </Text>
+                    )}
+                    <Text style={[styles.cardTime, { color: colors.slate }]}>
+                      {item.isAnnouncement ? "Announcement · " : ""}{timeAgo(item.created_at)}
+                    </Text>
+                  </View>
+                </Pressable>
+
+                {/* Announcements are for everyone and can't be deleted on the
+                    server (a local delete came back on the next load), so only
+                    personal notifications get a delete button. */}
+                {!item.isAnnouncement && (
+                  <Pressable
+                    onPress={() => handleDelete(item)}
+                    style={({ pressed }) => [
+                      styles.deleteBtn,
+                      { borderColor: colors.line, backgroundColor: pressed ? colors.cloud : "transparent" },
+                    ]}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete notification: ${item.title}`}
+                  >
+                    <Ionicons name="trash-outline" size={17} color={removeColor} />
+                  </Pressable>
+                )}
+              </View>
+            );
+          }}
         />
       )}
     </View>
@@ -382,59 +414,53 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
+  markAllBtn: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 2,
   },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-  },
-  headerTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
   markAll: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },
-  emptyIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  offlineBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
+    gap: 8,
+    borderBottomWidth: 1,
   },
-  emptyTitle: { fontSize: 16, fontFamily: "Fredoka_700Bold", marginBottom: 6 },
-  emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 19 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },
   card: {
     flexDirection: "row",
-    gap: 12,
-    borderWidth: 1.5,
-    borderRadius: 16,
+    gap: 10,
+    borderWidth: 2,
+    borderRadius: 18,
     padding: 14,
     marginBottom: 10,
   },
   typeIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
   cardTopRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  cardTitle: { fontSize: 14, flex: 1 },
-  unreadDot: { width: 8, height: 8, borderRadius: 4 },
+  cardTitle: { fontSize: 15, flex: 1 },
+  unreadDot: { width: 9, height: 9, borderRadius: 5 },
   cardBody: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18, marginTop: 3 },
-  cardTime: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginTop: 6 },
+  cardTime: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 6 },
   deleteBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
-    paddingLeft: 4,
-    paddingRight: 2,
   },
 });

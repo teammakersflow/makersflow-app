@@ -14,6 +14,8 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { markOnboardingSeen } from "@/lib/onboardingStorage";
 import { LinearGradient } from "expo-linear-gradient";
+import palette from "@/constants/colors";
+const D = palette.dark;
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
@@ -23,24 +25,24 @@ const SLIDES = [
     title: "Learn STEM Skills",
     subtitle: "From Robotics to AI and everything in between",
     icon: "hardware-chip" as const,
-    glowColor: "rgba(11, 111, 173, 0.15)",
-    iconColor: "#0B6FAD",
+    glowColor: "rgba(81, 228, 222, 0.15)",
+    iconColor: D.tint,
   },
   {
     id: "2",
     title: "Take Video Courses",
     subtitle: "Expert-led lessons on Arduino, IoT, Drones and more",
     icon: "play-circle" as const,
-    glowColor: "rgba(23, 229, 211, 0.15)",
-    iconColor: "#17E5D3",
+    glowColor: "rgba(255, 107, 44, 0.15)",
+    iconColor: D.orange,
   },
   {
     id: "3",
     title: "Earn Certificates",
     subtitle: "Complete courses and showcase your skills",
     icon: "ribbon" as const,
-    glowColor: "rgba(16, 185, 129, 0.15)",
-    iconColor: "#10B981",
+    glowColor: "rgba(63, 185, 80, 0.15)",
+    iconColor: D.sproutInk,
   },
 ];
 
@@ -105,7 +107,7 @@ export default function OnboardingScreen() {
               style={[
                 styles.dot,
                 {
-                  backgroundColor: idx === activeIndex ? "#0B6FAD" : "#444",
+                  backgroundColor: idx === activeIndex ? D.tint : D.border,
                   width: idx === activeIndex ? 18 : 6,
                   height: idx === activeIndex ? 6 : 6,
                   borderRadius: 3,
@@ -124,13 +126,13 @@ export default function OnboardingScreen() {
         {activeIndex === SLIDES.length - 1 ? (
           <Pressable onPress={handleBrowse}>
             <LinearGradient
-              colors={["#0B6FAD", "#17E5D3"]}
+              colors={[D.orange, D.orange]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.gradientBtn}
             >
               <Text style={styles.gradientBtnText}>Get Started</Text>
-              <Ionicons name="rocket" size={16} color="#FFF" />
+              <Ionicons name="rocket" size={16} color={D.onOrange} />
             </LinearGradient>
           </Pressable>
         ) : (
@@ -143,7 +145,7 @@ export default function OnboardingScreen() {
             }}
           >
             <Text style={styles.nextPillText}>Next</Text>
-            <Ionicons name="chevron-forward" size={16} color="#FFF" />
+            <Ionicons name="chevron-forward" size={16} color={D.onOrange} />
           </Pressable>
         )}
       </View>
@@ -152,7 +154,7 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0A0A0A" },
+  container: { flex: 1, backgroundColor: D.background },
   topHeader: {
     position: "absolute",
     right: 20,
@@ -161,7 +163,7 @@ const styles = StyleSheet.create({
   skipLinkText: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: "#888",
+    color: D.mutedForeground,
   },
   slide: {
     width: SCREEN_WIDTH,
@@ -188,8 +190,8 @@ const styles = StyleSheet.create({
     }),
   },
   textContainer: { alignItems: "center", gap: 12 },
-  title: { fontSize: 24, fontFamily: "Fredoka_700Bold", color: "#FFFFFF", textAlign: "center" },
-  subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#A3A3A3", textAlign: "center", lineHeight: 22, paddingHorizontal: 20 },
+  title: { fontSize: 24, fontFamily: "Fredoka_700Bold", color: D.foreground, textAlign: "center" },
+  subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: D.mutedForeground, textAlign: "center", lineHeight: 22, paddingHorizontal: 20 },
   footerContainer: { height: 48, alignItems: "center", justifyContent: "center", marginBottom: 20 },
   dotsContainer: { flexDirection: "row", gap: 8, alignItems: "center" },
   dot: {},
@@ -201,14 +203,14 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === "ios" ? 16 : 24,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: "#171717",
+    borderTopColor: D.border,
   },
   signInLinkBtn: {
     paddingVertical: 12,
     paddingHorizontal: 8,
   },
   signInLinkText: {
-    color: "#0B6FAD",
+    color: D.tint,
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
   },
@@ -217,13 +219,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#0B6FAD",
+    backgroundColor: D.orange,
     height: 48,
     borderRadius: 24,
     paddingHorizontal: 24,
   },
   nextPillText: {
-    color: "#FFFFFF",
+    color: D.onOrange,
     fontSize: 15,
     fontFamily: "Fredoka_600SemiBold",
   },
@@ -237,7 +239,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   gradientBtnText: {
-    color: "#FFFFFF",
+    color: D.onOrange,
     fontSize: 15,
     fontFamily: "Fredoka_600SemiBold",
   },

@@ -25,8 +25,8 @@ export default function QuizResultScreen() {
   }, []);
 
   const grade = pct >= 80 ? "Excellent" : pct >= 60 ? "Good Job" : pct >= 40 ? "Keep Practicing" : "Need Improvement";
-  const gradeColor = pct >= 80 ? "#16A34A" : pct >= 60 ? colors.primary : pct >= 40 ? "#D97706" : "#DC2626";
-  const gradeBg = pct >= 80 ? "#DCFCE7" : pct >= 60 ? colors.accent : pct >= 40 ? "#FEF3C7" : "#FEE2E2";
+  const gradeColor = pct >= 80 ? colors.sproutInk : pct >= 60 ? colors.primary : pct >= 40 ? colors.butterInk : colors.peachInk;
+  const gradeBg = pct >= 80 ? colors.sprout : pct >= 60 ? colors.accent : pct >= 40 ? colors.butter : colors.peach;
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom + 20;
@@ -37,15 +37,15 @@ export default function QuizResultScreen() {
         {/* Confetti stars if passed */}
         {pct >= 70 && (
           <View style={styles.starsRow}>
-            <Ionicons name="star" size={24} color="#F59E0B" />
-            <Ionicons name="star" size={32} color="#F59E0B" style={{ marginHorizontal: 8, marginTop: -8 }} />
-            <Ionicons name="star" size={24} color="#F59E0B" />
+            <Ionicons name="star" size={24} color={colors.sunshine} />
+            <Ionicons name="star" size={32} color={colors.sunshine} style={{ marginHorizontal: 8, marginTop: -8 }} />
+            <Ionicons name="star" size={24} color={colors.sunshine} />
           </View>
         )}
 
         {/* Score circle with LinearGradient */}
         <LinearGradient
-          colors={[colors.gradientStart || "#0B6FAD", colors.gradientEnd || "#17E5D3"]}
+          colors={[colors.gradientStart, colors.gradientEnd]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.scoreCircleGradient}
@@ -58,7 +58,7 @@ export default function QuizResultScreen() {
 
         {/* Grade badge */}
         <View style={[styles.gradeBadge, { backgroundColor: gradeColor }]}>
-          <Text style={[styles.gradeText, TEXT_STYLES.label, { color: "#FFF" }]}>{grade}</Text>
+          <Text style={[styles.gradeText, TEXT_STYLES.label, { color: colors.card }]}>{grade}</Text>
         </View>
 
         <Text style={[styles.title, TEXT_STYLES.sectionTitle, { color: colors.foreground }]}>{title ?? "Quiz"}</Text>
@@ -69,8 +69,8 @@ export default function QuizResultScreen() {
         {/* Stats row */}
         <View style={[styles.statsRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
           {[
-            { label: "Correct", value: scoreNum.toString(), color: "#16A34A" },
-            { label: "Wrong", value: (totalNum - scoreNum).toString(), color: "#DC2626" },
+            { label: "Correct", value: scoreNum.toString(), color: colors.sproutInk },
+            { label: "Wrong", value: (totalNum - scoreNum).toString(), color: colors.peachInk },
             { label: "Score", value: `${pct}%`, color: gradeColor },
           ].map((s, idx) => (
             <React.Fragment key={s.label}>
@@ -86,8 +86,8 @@ export default function QuizResultScreen() {
         {/* Tips */}
         {pct < 70 && (
           <View style={[styles.tip, { backgroundColor: colors.muted }]}>
-            <Feather name="alert-circle" size={16} color="#D97706" />
-            <Text style={[styles.tipText, TEXT_STYLES.description, { color: "#92400E", fontSize: 13 }]}>
+            <Feather name="alert-circle" size={16} color={colors.butterInk} />
+            <Text style={[styles.tipText, TEXT_STYLES.description, { color: colors.butterInk, fontSize: 13 }]}>
               Review the course material and try again. You can retake this quiz anytime.
             </Text>
           </View>
@@ -100,8 +100,8 @@ export default function QuizResultScreen() {
           style={[styles.btn, { backgroundColor: colors.primary }]}
           onPress={() => router.push({ pathname: "/quiz/[id]", params: { id: quizId, title } })}
         >
-          <Ionicons name="refresh" size={18} color="#FFF" style={{ marginRight: 6 }} />
-          <Text style={[styles.btnText, TEXT_STYLES.button, { color: "#FFF" }]}>Retake Quiz</Text>
+          <Ionicons name="refresh" size={18} color={colors.primaryForeground} style={{ marginRight: 6 }} />
+          <Text style={[styles.btnText, TEXT_STYLES.button, { color: colors.primaryForeground }]}>Retake Quiz</Text>
         </Pressable>
         <Pressable
           style={[styles.outlineBtn, { borderColor: colors.primary, backgroundColor: colors.card }]}
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scoreNum: { fontSize: 40, fontWeight: "800" },
-  scoreLabel: { fontSize: 14, fontWeight: "600", marginTop: -4 },
+  scoreLabel: { fontSize: 14, fontWeight: "600", marginTop: 4 },
   gradeBadge: { paddingHorizontal: 20, paddingVertical: 6, borderRadius: 20 },
   gradeText: { fontSize: 14, fontWeight: "700", color: "#FFF" },
   title: { fontSize: 22, fontWeight: "800", textAlign: "center" },

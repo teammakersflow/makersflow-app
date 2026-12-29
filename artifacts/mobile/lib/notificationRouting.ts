@@ -1,7 +1,7 @@
 /**
  * Notification-tap routing (fixes M-29 and L-18, 2026-11-10). Pure and unit-tested.
  *
- * Push payloads come from the server (see supabase/functions/_shared/pushPayload.ts),
+ * Push payloads come from the server (see the backend's src/push),
  * but they are still treated as untrusted: only known screens are routed, ids
  * must look like ids, and anything else falls back to the notifications list.
  */

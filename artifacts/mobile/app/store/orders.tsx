@@ -2,6 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, ActivityIndicator, Modal, TextInput } from "react-native";
+import { ScreenHeader } from "@/components/ScreenHeader";
+import { EmptyState } from "@/components/EmptyState";
+import { LoadErrorNotice } from "@/components/LoadErrorNotice";
+import { MFButton, type Tint } from "@/components/mf";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SPACING } from "@/constants/spacing";
 import { useColors } from "@/hooks/useColors";
@@ -53,35 +57,43 @@ function OrderTrackingTimeline({ status, trackingNumber }: { status?: string; tr
   const activeIdx = currentIdx === -1 ? 0 : currentIdx;
 
   return (
-    <View style={{ marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Text style={{ fontSize: 13, fontFamily: "Inter_700Bold", color: colors.foreground, marginBottom: 12 }}>
-        📦 Order Tracking
-      </Text>
+    <View style={{ marginTop: 12, paddingTop: 14, borderTopWidth: 1.5, borderTopColor: colors.line }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 }}>
+        <Ionicons name="cube-outline" size={15} color={colors.foreground} />
+        <Text style={{ fontSize: 14, fontFamily: "Fredoka_600SemiBold", color: colors.foreground }}>
+          Order tracking
+        </Text>
+      </View>
       {TRACKING_STEPS.map((step, idx) => {
         const isDone = idx <= activeIdx;
         const isCurrent = idx === activeIdx;
         const isLast = idx === TRACKING_STEPS.length - 1;
         return (
-          <View key={step.key} style={{ flexDirection: "row", alignItems: "flex-start" }}>
+          <View
+            key={step.key}
+            style={{ flexDirection: "row", alignItems: "flex-start" }}
+            accessible
+            accessibilityLabel={`${step.label}${isCurrent ? ", current status" : isDone ? ", done" : ""}`}
+          >
             {/* Left column: icon + line */}
             <View style={{ alignItems: "center", width: 32 }}>
               <View style={{
                 width: 28, height: 28, borderRadius: 14,
-                backgroundColor: isDone ? "#0B6FAD" : colors.muted,
+                backgroundColor: isDone ? colors.primary : colors.cloud,
                 alignItems: "center", justifyContent: "center",
-                borderWidth: isCurrent ? 2.5 : 0,
-                borderColor: isCurrent ? "#17E5D3" : "transparent",
+                borderWidth: isCurrent ? 2 : 1.5,
+                borderColor: isCurrent ? colors.outline : isDone ? colors.primary : colors.line,
               }}>
                 <Ionicons
                   name={step.icon as any}
                   size={14}
-                  color={isDone ? "#FFF" : "#9CA3AF"}
+                  color={isDone ? colors.primaryForeground : colors.slate}
                 />
               </View>
               {!isLast && (
                 <View style={{
                   width: 2, flex: 1, minHeight: 20,
-                  backgroundColor: idx < activeIdx ? "#0B6FAD" : colors.border,
+                  backgroundColor: idx < activeIdx ? colors.primary : colors.line,
                   marginVertical: 2,
                 }} />
               )}
@@ -90,21 +102,21 @@ function OrderTrackingTimeline({ status, trackingNumber }: { status?: string; tr
             <View style={{ flex: 1, paddingLeft: 10, paddingBottom: isLast ? 0 : 16, paddingTop: 4 }}>
               <Text style={{
                 fontSize: 13,
-                fontFamily: isCurrent ? "Inter_700Bold" : "Inter_400Regular",
-                color: isDone ? colors.foreground : colors.mutedForeground,
+                fontFamily: isCurrent ? "Inter_600SemiBold" : "Inter_400Regular",
+                color: isDone ? colors.foreground : colors.slate,
               }}>
                 {step.label}
               </Text>
               {isCurrent && (
-                <Text style={{ fontSize: 11, color: "#0B6FAD", fontFamily: "Inter_400Regular", marginTop: 2 }}>
+                <Text style={{ fontSize: 11, color: colors.teal, fontFamily: "Inter_500Medium", marginTop: 2 }}>
                   Current status
                 </Text>
               )}
               {isCurrent && (step.key === "shipped" || step.key === "out_for_delivery") && trackingNumber && (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4,
-                  backgroundColor: "#EEF7FF", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}>
-                  <Ionicons name="locate-outline" size={12} color="#0B6FAD" />
-                  <Text style={{ fontSize: 11, color: "#0B6FAD", fontFamily: "Inter_600SemiBold" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6,
+                  backgroundColor: colors.ice, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, alignSelf: "flex-start" }}>
+                  <Ionicons name="locate-outline" size={12} color={colors.iceInk} />
+                  <Text style={{ fontSize: 11, color: colors.iceInk, fontFamily: "Inter_600SemiBold" }} selectable>
                     Tracking: {trackingNumber}
                   </Text>
                 </View>
@@ -134,6 +146,8 @@ export default function OrdersScreen() {
   const [isSubmittingRefund, setIsSubmittingRefund] = useState(false);
 
   const [refreshing, setRefreshing] = useState(false);
+  // A failed load must not look like "No orders yet".
+  const [loadError, setLoadError] = useState(false);
 
   const loadOrders = useCallback(async (isRefreshing = false) => {
     if (!user?.id) {
@@ -179,8 +193,10 @@ export default function OrdersScreen() {
         });
         setOrders(mapped);
       }
+      setLoadError(false);
     } catch (err) {
       console.error('[Orders] Load error:', err);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
@@ -201,8 +217,6 @@ export default function OrdersScreen() {
     setRefreshing(true);
     await loadOrders(true);
   };
-
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const submitRefundRequest = async () => {
     if (!refundReason.trim()) {
@@ -301,25 +315,35 @@ export default function OrdersScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background, justifyContent: "center", alignItems: "center" }]}>
-        <ActivityIndicator size="large" color="#0B6FAD" />
-        <Text style={{ marginTop: 12, fontSize: 14, color: colors.mutedForeground, fontFamily: "Inter_600SemiBold" }}>Loading...</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <ScreenHeader title="My orders" />
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <ActivityIndicator size="large" color={colors.teal} />
+          <Text style={{ marginTop: 12, fontSize: 14, color: colors.slate, fontFamily: "Inter_500Medium" }}>Loading your orders…</Text>
+        </View>
       </View>
     );
   }
 
-  const getStatusStyle = (status: string) => {
+  // Badge colours from the theme tints (work in light and dark).
+  const getStatusTint = (status: string): Tint => {
     const s = status.toLowerCase();
-    if (s === "paid") {
-      return { bg: "#E8F4F9", text: "#0B6FAD" };
-    }
-    if (s === "completed" || s === "delivered") {
-      return { bg: "#DCF7F4", text: "#10B981" };
-    }
-    if (s === "failed" || s === "refunded" || s === "refund requested" || s === "refund_requested") {
-      return { bg: "#FEE2E2", text: "#DC2626" };
-    }
-    return { bg: "#FEF3C7", text: "#D97706" };
+    if (s === "paid" || s === "packed" || s === "shipped" || s === "out_for_delivery" || s === "out for delivery") return "ice";
+    if (s === "completed" || s === "delivered") return "sprout";
+    if (s === "failed" || s === "refunded" || s === "refund requested" || s === "refund_requested") return "peach";
+    return "butter";
+  };
+  // M-13: an unpaid order is shown as "Payment pending", the same words as its tracking.
+  const statusLabel = (order: any) =>
+    order.rawStatus === "pending" ? "Payment pending" : String(order.status).replace(/_/g, " ");
+  const isUnpaid = (order: any) => order.rawStatus === "pending" || order.rawStatus === "failed";
+  const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+  // Red-orange is too dark on the navy card (2.9:1); dark mode uses orange.
+  const removeColor = colors.isDark ? colors.orange : colors.destructive;
+  const closeRefundModal = () => {
+    setShowRefundModal(false);
+    setRefundReason("");
+    setRefundOrderId(null);
   };
 
   const filteredOrders = filterOrderId
@@ -328,106 +352,117 @@ export default function OrdersScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#0B6FAD" />
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>My Orders</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <ScreenHeader title="My orders" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100, flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#0B6FAD']}
+            colors={[colors.teal]}
+            tintColor={colors.teal}
           />
         }
       >
         {filterOrderId && (
-          <View style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: 12,
-            backgroundColor: colors.muted,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
-            marginBottom: 16,
-            gap: 10,
-          }}>
+          <View style={[styles.filterBar, { backgroundColor: colors.cloud, borderColor: colors.line }]}>
             <Text style={{ fontSize: 13, color: colors.foreground, fontFamily: "Inter_600SemiBold", flex: 1 }}>
-              Showing details for Order #{filterOrderId.toUpperCase()}
+              Showing order #{filterOrderId.toUpperCase()}
             </Text>
-            <Pressable onPress={() => router.setParams({ id: undefined })}>
-              <Text style={{ fontSize: 13, color: "#0B6FAD", fontFamily: "Inter_700Bold", textDecorationLine: "underline" }}>
-                Show All
+            <Pressable
+              onPress={() => router.setParams({ id: undefined })}
+              accessibilityRole="button"
+              accessibilityLabel="Show all orders"
+              hitSlop={8}
+            >
+              <Text style={{ fontSize: 13, color: colors.teal, fontFamily: "Inter_600SemiBold" }}>
+                Show all →
               </Text>
             </Pressable>
           </View>
         )}
 
-        {filteredOrders.length === 0 ? (
-          <View style={styles.empty}>
-            <View style={styles.emptyIconCircle}>
-              <Ionicons name="cube" size={40} color="#0B6FAD" />
-            </View>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {filterOrderId ? "Order not found" : "No orders yet"}
-            </Text>
+        {loadError && orders.length > 0 && (
+          <View style={{ marginBottom: 14 }}>
+            <LoadErrorNotice
+              message="Couldn't refresh your orders. Showing what was loaded before."
+              onRetry={onRefresh}
+              retrying={refreshing}
+            />
           </View>
+        )}
+
+        {loadError && orders.length === 0 ? (
+          <LoadErrorNotice
+            variant="card"
+            message="We couldn't load your orders. Please try again."
+            onRetry={onRefresh}
+            retrying={refreshing}
+          />
+        ) : filteredOrders.length === 0 ? (
+          filterOrderId ? (
+            <EmptyState
+              icon="search-outline"
+              title="Order not found"
+              message="This order isn't in your order list."
+              actionLabel="Show all orders"
+              onAction={() => router.setParams({ id: undefined })}
+              style={styles.empty}
+            />
+          ) : (
+            <EmptyState
+              icon="cube-outline"
+              title="No orders yet"
+              message="Kits you order will show up here."
+              actionLabel="Browse kits"
+              onAction={() => router.push("/(tabs)/store")}
+              tint="peach"
+              style={styles.empty}
+            />
+          )
         ) : (
           filteredOrders.map((order) => {
-            const statusStyle = getStatusStyle(order.status);
+            const tint = getStatusTint(order.status);
             return (
-              <View key={order.id} style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      { backgroundColor: statusStyle.bg },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        { color: statusStyle.text },
-                      ]}
-                    >
-                      {order.status}
+              <View key={order.id} style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <View style={[styles.statusBadge, { backgroundColor: colors[tint] }]}>
+                    <Text style={[styles.statusText, { color: colors[`${tint}Ink` as const] }]}>
+                      {statusLabel(order)}
                     </Text>
                   </View>
-                  <Text style={[styles.date, { color: colors.mutedForeground }]}>{order.date}</Text>
+                  <Text style={[styles.date, { color: colors.slate }]}>{order.date}</Text>
                 </View>
-                <Text style={[styles.orderId, { color: colors.mutedForeground }]}>Order #{order.id.toUpperCase()}</Text>
+                <Text style={[styles.orderId, { color: colors.slate }]} selectable>Order #{order.id.toUpperCase()}</Text>
                 {order.items.map((item: string, i: number) => (
-                  <Text key={i} style={[styles.item, { color: colors.foreground }]}>
-                    · {item}
-                  </Text>
+                  <View key={i} style={styles.itemRow}>
+                    <View style={[styles.itemDot, { backgroundColor: colors.teal }]} />
+                    <Text style={[styles.item, { color: colors.foreground }]}>{item}</Text>
+                  </View>
                 ))}
-                <View style={[styles.totalRow, { borderTopColor: "#D6E9F2" }]}>
-                  <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>Total Paid</Text>
-                  <Text style={[styles.totalAmount, { color: "#EF4444" }]}>₹{order.total}</Text>
+                <View style={[styles.totalRow, { borderTopColor: colors.line }]}>
+                  <Text style={[styles.totalLabel, { color: colors.slate }]}>
+                    {isUnpaid(order) ? "Order total" : "Total paid"}
+                  </Text>
+                  <Text style={[styles.totalAmount, { color: colors.foreground }]}>{inr(order.total)}</Text>
                 </View>
                 {order.tax > 0 && (
-                  <Text style={[styles.date, { color: colors.mutedForeground, marginTop: 4 }]}>
-                    Includes GST: ₹{order.tax}
+                  <Text style={[styles.date, { color: colors.slate }]}>
+                    Includes GST: {inr(order.tax)}
                   </Text>
                 )}
                 {order.shipping?.address && (
                   <View style={{ marginTop: 6, gap: 2 }}>
-                    <Text style={[styles.date, { color: colors.mutedForeground, fontFamily: "Inter_600SemiBold" }]}>
+                    <Text style={[styles.date, { color: colors.foreground, fontFamily: "Inter_600SemiBold" }]}>
                       Ship to: {order.shipping.name}
                     </Text>
-                    <Text style={[styles.date, { color: colors.mutedForeground }]}>
+                    <Text style={[styles.date, { color: colors.slate }]}>
                       {order.shipping.address}{order.shipping.city ? `, ${order.shipping.city}` : ""}
                     </Text>
                     {order.shipping.phone && (
-                      <Text style={[styles.date, { color: colors.mutedForeground }]}>
+                      <Text style={[styles.date, { color: colors.slate }]}>
                         {order.shipping.phone}
                       </Text>
                     )}
@@ -435,30 +470,45 @@ export default function OrdersScreen() {
                     <OrderTrackingTimeline status={order.rawStatus} trackingNumber={order.tracking_number} />
                   </View>
                 )}
-                
+
                 <View style={styles.actionRow}>
                   <Pressable
-                    style={[styles.invoiceBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
+                    style={({ pressed }) => [
+                      styles.invoiceBtn,
+                      { borderColor: colors.outline, backgroundColor: pressed ? colors.cloud : colors.card },
+                    ]}
                     onPress={() => generateInvoice(order)}
                     disabled={sharingId === order.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Download invoice for order ${order.id}`}
+                    accessibilityState={{ busy: sharingId === order.id }}
                   >
-                    <Ionicons name="download" size={14} color="#0B6FAD" />
-                    <Text style={[styles.invoiceBtnText, { color: "#0B6FAD" }]}>
+                    {sharingId === order.id ? (
+                      <ActivityIndicator size="small" color={colors.foreground} />
+                    ) : (
+                      <Ionicons name="download-outline" size={15} color={colors.foreground} />
+                    )}
+                    <Text style={[styles.invoiceBtnText, { color: colors.foreground }]}>
                       {sharingId === order.id ? 'Generating...' : 'Invoice'}
                     </Text>
                   </Pressable>
-                  
+
                   {(order.rawStatus === 'completed' || order.rawStatus === 'failed') && (
                     <Pressable
-                      style={[styles.refundBtn, { borderColor: '#FEE2E2', backgroundColor: '#FEF2F2' }]}
+                      style={({ pressed }) => [
+                        styles.refundBtn,
+                        { borderColor: colors.line, backgroundColor: pressed ? colors.cloud : colors.card },
+                      ]}
                       onPress={() => {
                         setRefundOrderId(order.id);
                         setRefundReason("");
                         setShowRefundModal(true);
                       }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Request a refund for order ${order.id}`}
                     >
-                      <Ionicons name="refresh" size={14} color="#DC2626" />
-                      <Text style={[styles.refundBtnText]}>Refund</Text>
+                      <Ionicons name="refresh" size={15} color={removeColor} />
+                      <Text style={[styles.refundBtnText, { color: removeColor }]}>Request refund</Text>
                     </Pressable>
                   )}
                 </View>
@@ -475,20 +525,18 @@ export default function OrdersScreen() {
         animationType="fade"
         onRequestClose={() => {
           if (!isSubmittingRefund) {
-            setShowRefundModal(false);
-            setRefundReason("");
-            setRefundOrderId(null);
+            closeRefundModal();
           }
         }}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Request Refund</Text>
-            <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]} accessibilityRole="header">Request a refund</Text>
+            <Text style={[styles.modalSubtitle, { color: colors.slate }]}>
               Please describe your reason for requesting a refund (max 200 characters).
             </Text>
             <TextInput
-              style={[styles.textArea, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+              style={[styles.textArea, { color: colors.foreground, borderColor: colors.line, backgroundColor: colors.card }]}
               multiline
               numberOfLines={4}
               value={refundReason}
@@ -498,35 +546,29 @@ export default function OrdersScreen() {
                 }
               }}
               placeholder="Enter reason here..."
-              placeholderTextColor={colors.mutedForeground}
+              placeholderTextColor={colors.slate}
+              accessibilityLabel="Reason for refund"
             />
-            <Text style={[styles.charCount, { color: colors.mutedForeground }]}>
+            <Text style={[styles.charCount, { color: colors.slate }]}>
               {refundReason.trim().length}/200
             </Text>
 
             <View style={styles.modalBtnRow}>
-              <Pressable
-                style={[styles.modalBtn, { backgroundColor: "#0B6FAD" }]}
+              <MFButton
+                title="Cancel"
+                variant="secondary"
+                onPress={closeRefundModal}
+                disabled={isSubmittingRefund}
+                style={{ flex: 1 }}
+              />
+              <MFButton
+                title="Submit"
+                accessibilityLabel="Submit refund request"
+                variant="primary"
                 onPress={submitRefundRequest}
-                disabled={isSubmittingRefund}
-              >
-                {isSubmittingRefund ? (
-                  <ActivityIndicator size="small" color="#FFF" />
-                ) : (
-                  <Text style={styles.modalBtnText}>Submit</Text>
-                )}
-              </Pressable>
-              <Pressable
-                style={[styles.modalBtn, { backgroundColor: colors.muted }]}
-                onPress={() => {
-                  setShowRefundModal(false);
-                  setRefundReason("");
-                  setRefundOrderId(null);
-                }}
-                disabled={isSubmittingRefund}
-              >
-                <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
-              </Pressable>
+                loading={isSubmittingRefund}
+                style={{ flex: 1 }}
+              />
             </View>
           </View>
         </View>
@@ -537,48 +579,41 @@ export default function OrdersScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
+  empty: { flex: 1, paddingVertical: 60 },
+  filterBar: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
-  empty: { alignItems: "center", paddingTop: 80, gap: 12 },
-  emptyIconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "#DCF7F4",
     alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    marginBottom: 16,
+    gap: 10,
   },
-  emptyTitle: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
-  orderCard: { borderRadius: 16, borderWidth: 1.5, padding: 16, marginBottom: 14, gap: 8 },
-  orderHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  orderId: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  orderCard: { borderRadius: 18, borderWidth: 2, padding: 16, marginBottom: 14, gap: 8 },
+  orderId: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   statusText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   date: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  item: { fontSize: 14, fontFamily: "Fredoka_600SemiBold" },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", paddingTop: 10, borderTopWidth: 1.5, marginTop: 4 },
-  totalLabel: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  totalAmount: { fontSize: 16, fontFamily: "Fredoka_700Bold" },
+  itemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  itemDot: { width: 6, height: 6, borderRadius: 3 },
+  item: { fontSize: 15, fontFamily: "Fredoka_600SemiBold", flex: 1 },
+  totalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 10, borderTopWidth: 1.5, marginTop: 4 },
+  totalLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  totalAmount: { fontSize: 18, fontFamily: "Fredoka_700Bold" },
   actionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
     marginTop: 8,
   },
-  invoiceBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
+  invoiceBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 16, borderRadius: 999, borderWidth: 2 },
   invoiceBtnText: { fontSize: 13, fontFamily: 'Fredoka_600SemiBold' },
-  refundBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
-  refundBtnText: { fontSize: 13, fontFamily: 'Fredoka_600SemiBold', color: '#DC2626' },
+  refundBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 16, borderRadius: 999, borderWidth: 2 },
+  refundBtnText: { fontSize: 13, fontFamily: 'Fredoka_600SemiBold' },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(15,23,42,0.55)",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
@@ -586,13 +621,13 @@ const styles = StyleSheet.create({
   modalContent: {
     width: "100%",
     maxWidth: 400,
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 2,
     padding: 24,
     gap: 16,
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontFamily: "Fredoka_700Bold",
   },
   modalSubtitle: {
@@ -601,8 +636,8 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
   },
   textArea: {
-    borderWidth: 1.5,
-    borderRadius: 12,
+    borderWidth: 2,
+    borderRadius: 14,
     padding: 12,
     height: 100,
     textAlignVertical: "top",
@@ -619,18 +654,4 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
   },
-  modalBtn: {
-    flex: 1,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalBtnText: {
-    color: "#FFF",
-    fontFamily: "Fredoka_600SemiBold",
-    fontSize: 14,
-  },
 });
-
-

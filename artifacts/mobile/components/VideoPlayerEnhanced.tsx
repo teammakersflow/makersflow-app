@@ -21,7 +21,7 @@ const SliderComponent = Slider as any;
 import { useColors } from "@/hooks/useColors";
 import { SPACING } from "@/constants/spacing";
 import { PlaybackSpeedSelector } from "./PlaybackSpeedSelector";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { createPlaybackTracker, type PlaybackEffects } from "@/lib/playbackTracker";
 import {
   clampedSeekTarget,
@@ -305,6 +305,25 @@ export function VideoPlayerEnhanced({
         devLog("[VideoPlayer] Cleanup pause ignored:", err);
       }
     };
+  }, [player]);
+
+  // Stop the video when the learner leaves the lesson (back, or another screen
+  // on top) and when the app goes to the background. Unmount alone was not
+  // enough: on Android the audio kept playing after the lesson was closed.
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        try { player?.pause(); } catch { /* player released */ }
+      };
+    }, [player])
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "background") {
+        try { player?.pause(); } catch { /* player released */ }
+      }
+    });
+    return () => sub.remove();
   }, [player]);
 
   // FIX: Listen for dimension changes (fires when device rotates)
@@ -829,7 +848,7 @@ export function VideoPlayerEnhanced({
       {isLoading && isStalled && (
         <View style={styles.loadingOverlay}>
           <View style={[styles.errorContainer, { backgroundColor: colors.card }]}>
-            <Feather name="wifi-off" size={32} color="#F59E0B" />
+            <Feather name="wifi-off" size={32} color={colors.sunshine} />
             <Text style={[styles.errorTitle, { color: colors.foreground }]}>
               Slow or unstable connection. Check your internet and try again.
             </Text>
@@ -873,7 +892,7 @@ export function VideoPlayerEnhanced({
       {hasError && (
         <View style={styles.loadingOverlay}>
           <View style={[styles.errorContainer, { backgroundColor: colors.card }]}>
-            <Feather name="alert-circle" size={32} color="#DC2626" />
+            <Feather name="alert-circle" size={32} color={colors.orange} />
             <Text style={[styles.errorTitle, { color: colors.foreground }]}>
               {isServerBusy
                 ? "Server is busy. Please wait a moment, then try again."
@@ -955,7 +974,7 @@ export function VideoPlayerEnhanced({
               value={currentTime}
               minimumValue={0}
               maximumValue={duration || 1}
-              minimumTrackTintColor="#FF0000" // Played portion: YouTube Red
+              minimumTrackTintColor={colors.secondary} // Played portion: YouTube Red
               maximumTrackTintColor="rgba(255, 255, 255, 0.3)" // Unplayed track
               thumbTintColor="#FFFFFF" // Scrubber dot: white
               onValueChange={handleSliderChange}

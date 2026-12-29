@@ -12,32 +12,54 @@ interface SkeletonProps {
   style?: ViewStyle;
 }
 
+/**
+ * One grey block that gently pulses while content loads.
+ * Redesign: uses the `cloud` colour so it follows light and dark mode.
+ */
 export function Skeleton({ width = "100%", height = 16, borderRadius = 8, style }: SkeletonProps) {
   const colors = useColors();
-  const opacity = useRef(new Animated.Value(0.3)).current;
+  const opacity = useRef(new Animated.Value(0.5)).current;
 
   useEffect(() => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, { toValue: 1, duration: 800, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.5, duration: 800, useNativeDriver: true }),
       ])
-    ).start();
+    );
+    loop.start();
+    return () => loop.stop();
   }, []);
 
   return (
     <Animated.View
       style={[
-        { width: width as any, height, borderRadius, backgroundColor: colors.muted, opacity },
+        { width: width as any, height, borderRadius, backgroundColor: colors.cloud, opacity },
         style,
       ]}
     />
   );
 }
 
+/** Outlined card frame, matching the sticker cards while they load (no shadow). */
+function SkeletonCard({ width, style, children }: { width: number | string; style?: ViewStyle; children: React.ReactNode }) {
+  const colors = useColors();
+  return (
+    <View
+      style={[
+        styles.card,
+        { width: width as any, borderColor: colors.line, backgroundColor: colors.card },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
 export function CourseCardSkeleton({ width = CARD_WIDTH, style }: { width?: number | string; style?: ViewStyle }) {
   return (
-    <View style={[styles.card, { width: width as any }, style]}>
+    <SkeletonCard width={width} style={style}>
       <Skeleton height={110} borderRadius={0} />
       <View style={styles.content}>
         <Skeleton width={70} height={14} />
@@ -45,19 +67,19 @@ export function CourseCardSkeleton({ width = CARD_WIDTH, style }: { width?: numb
         <Skeleton width="70%" height={14} />
         <Skeleton width={80} height={12} />
       </View>
-    </View>
+    </SkeletonCard>
   );
 }
 
 export function ProductCardSkeleton({ width = CARD_WIDTH, style }: { width?: number | string; style?: ViewStyle }) {
   return (
-    <View style={[styles.productCard, { width: width as any }, style]}>
+    <SkeletonCard width={width} style={style}>
       <Skeleton height={140} borderRadius={0} />
-      <View style={styles.productContent}>
+      <View style={styles.content}>
         <Skeleton width="80%" height={14} />
         <Skeleton width={60} height={12} />
       </View>
-    </View>
+    </SkeletonCard>
   );
 }
 
@@ -84,8 +106,20 @@ export function WishlistSkeleton() {
 }
 
 export function BadgeSkeleton() {
+  const colors = useColors();
   return (
-    <View style={{ width: "47%", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#E6EDF0", gap: 8 }}>
+    <View
+      style={{
+        width: "47%",
+        alignItems: "center",
+        backgroundColor: colors.card,
+        borderRadius: 20,
+        padding: 16,
+        borderWidth: 2,
+        borderColor: colors.line,
+        gap: 8,
+      }}
+    >
       <Skeleton width={64} height={64} borderRadius={32} />
       <Skeleton width="70%" height={16} />
       <Skeleton width="90%" height={12} style={{ marginTop: 4 }} />
@@ -95,12 +129,15 @@ export function BadgeSkeleton() {
 }
 
 export function AchievementsSkeleton() {
+  const colors = useColors();
   return (
-    <View style={{ flex: 1, padding: 20, gap: 24, backgroundColor: "#F8FAFC" }}>
+    <View style={{ flex: 1, padding: 20, gap: 24, backgroundColor: colors.background }}>
       {/* Hero Header Stats Skeleton */}
-      <Skeleton width="100%" height={140} borderRadius={16} />
+      <Skeleton width="100%" height={140} borderRadius={20} />
+
       {/* Title */}
       <Skeleton width={100} height={22} style={{ marginTop: 8 }} />
+
       {/* Grid of Badges Skeletons */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12 }}>
         <BadgeSkeleton />
@@ -112,33 +149,10 @@ export function AchievementsSkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    borderRadius: 14,
-    overflow: "hidden",
-    marginRight: 12,
-    gap: 8,
-  },
-  content: {
-    padding: 12,
-    gap: 8,
-  },
-  productCard: {
-    borderRadius: 14,
-    overflow: "hidden",
-    marginRight: 12,
-    gap: 8,
-  },
-  productContent: {
-    padding: 12,
-    gap: 8,
-  },
-});
-
 export function HomeSkeleton() {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, padding: 20, paddingTop: 60, gap: 24, backgroundColor: "#F8FAFC" }}>
+    <View style={{ flex: 1, padding: 20, paddingTop: 60, gap: 24, backgroundColor: colors.background }}>
       {/* Header */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ gap: 8 }}>
@@ -147,10 +161,10 @@ export function HomeSkeleton() {
         </View>
         <Skeleton width={48} height={48} borderRadius={24} />
       </View>
-      
+
       {/* Banner */}
-      <Skeleton width="100%" height={120} borderRadius={16} />
-      
+      <Skeleton width="100%" height={120} borderRadius={20} />
+
       {/* Horizontal List 1 */}
       <View style={{ gap: 12 }}>
         <Skeleton width={150} height={20} />
@@ -166,11 +180,11 @@ export function HomeSkeleton() {
 export function ListSkeleton() {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, padding: 20, gap: 16, backgroundColor: "#F8FAFC" }}>
-      <Skeleton width="100%" height={100} borderRadius={12} />
-      <Skeleton width="100%" height={100} borderRadius={12} />
-      <Skeleton width="100%" height={100} borderRadius={12} />
-      <Skeleton width="100%" height={100} borderRadius={12} />
+    <View style={{ flex: 1, padding: 20, gap: 16, backgroundColor: colors.background }}>
+      <Skeleton width="100%" height={100} borderRadius={20} />
+      <Skeleton width="100%" height={100} borderRadius={20} />
+      <Skeleton width="100%" height={100} borderRadius={20} />
+      <Skeleton width="100%" height={100} borderRadius={20} />
     </View>
   );
 }
@@ -178,7 +192,7 @@ export function ListSkeleton() {
 export function DetailSkeleton() {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, backgroundColor: "#F8FAFC" }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Skeleton width="100%" height={250} borderRadius={0} />
       <View style={{ padding: 20, gap: 16 }}>
         <Skeleton width="80%" height={28} />
@@ -187,11 +201,24 @@ export function DetailSkeleton() {
           <Skeleton width={80} height={32} borderRadius={16} />
           <Skeleton width={80} height={32} borderRadius={16} />
         </View>
-        <Skeleton width="100%" height={80} borderRadius={12} style={{ marginTop: 24 }} />
-        <Skeleton width="100%" height={60} borderRadius={12} />
-        <Skeleton width="100%" height={60} borderRadius={12} />
+        <Skeleton width="100%" height={80} borderRadius={20} style={{ marginTop: 24 }} />
+        <Skeleton width="100%" height={60} borderRadius={20} />
+        <Skeleton width="100%" height={60} borderRadius={20} />
       </View>
     </View>
   );
 }
 
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: 20,
+    borderWidth: 2,
+    overflow: "hidden",
+    marginRight: 12,
+    gap: 8,
+  },
+  content: {
+    padding: 12,
+    gap: 8,
+  },
+});

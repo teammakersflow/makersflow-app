@@ -37,18 +37,18 @@ export function ProgressStats({
         style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]}
       >
         <View style={styles.zeroStateContainer}>
-          <View style={[styles.zeroStateIcon, { backgroundColor: "#DCF7F4" }]}>
-            <Ionicons name="stats-chart" size={32} color="#0B6FAD" />
+          <View style={[styles.zeroStateIcon, { backgroundColor: colors.mint }]}>
+            <Ionicons name="stats-chart" size={32} color={colors.primary} />
           </View>
           <Text style={[styles.zeroStateTitle, { color: colors.foreground }]}>
             Start your first lesson to see your progress here
           </Text>
           <Pressable
-            style={[styles.zeroStateCTA, { backgroundColor: "#0B6FAD" }]}
+            style={[styles.zeroStateCTA, { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline }]}
             onPress={handleLessonsPress}
           >
-            <Text style={styles.zeroStateCTAText}>Browse Courses</Text>
-            <Ionicons name="chevron-forward" size={16} color="#FFF" />
+            <Text style={[styles.zeroStateCTAText, { color: colors.onOrange }]}>Browse Courses</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.onOrange} />
           </Pressable>
         </View>
       </View>
@@ -60,7 +60,7 @@ export function ProgressStats({
       icon: "book",
       label: "Courses Enrolled",
       value: totalCoursesEnrolled.toString(),
-      color: "#0B6FAD",
+      color: colors.primary,
       helperText: null,
       isZero: totalCoursesEnrolled === 0,
     },
@@ -68,7 +68,7 @@ export function ProgressStats({
       icon: "checkmark-circle",
       label: "Completed",
       value: coursesCompleted.toString(),
-      color: "#10B981",
+      color: colors.sproutInk,
       helperText:
         coursesCompleted === 0 ? "Finish your first course" : null,
       isZero: coursesCompleted === 0,
@@ -77,7 +77,7 @@ export function ProgressStats({
       icon: "play-circle",
       label: "In Progress",
       value: coursesInProgress.toString(),
-      color: "#F59E0B",
+      color: colors.sunshine,
       helperText:
         coursesInProgress === 0 ? "Start a lesson" : null,
       isZero: coursesInProgress === 0,
@@ -86,7 +86,7 @@ export function ProgressStats({
       icon: "trophy",
       label: "Lessons Done",
       value: totalLessonsCompleted.toString(),
-      color: "#17E5D3",
+      color: colors.secondary,
       helperText:
         totalLessonsCompleted === 0 ? "Your first lesson awaits" : null,
       onPress: totalLessonsCompleted === 0 ? handleLessonsPress : undefined,
@@ -109,13 +109,13 @@ export function ProgressStats({
         return (
           <React.Fragment key={stat.label}>
             <StatWrapper style={styles.statItem} {...wrapperProps}>
-              <View style={[styles.iconBox, { backgroundColor: "#DCF7F4" }]}>
-                <Ionicons name={stat.icon as any} size={20} color="#0B6FAD" />
+              <View style={[styles.iconBox, { backgroundColor: colors.mint }]}>
+                <Ionicons name={stat.icon as any} size={20} color={colors.primary} />
               </View>
               <Text style={[
                 styles.value, 
                 { 
-                  color: stat.isZero ? colors.mutedForeground : "#0B6FAD",
+                  color: stat.isZero ? colors.mutedForeground : colors.primary,
                 }
               ]}>
                 {stat.value}
@@ -133,7 +133,7 @@ export function ProgressStats({
                   style={[
                     styles.helperText,
                     {
-                      color: stat.onPress ? "#0B6FAD" : colors.mutedForeground,
+                      color: stat.onPress ? colors.primary : colors.mutedForeground,
                       textDecorationLine: stat.onPress ? "underline" : "none",
                     },
                   ]}

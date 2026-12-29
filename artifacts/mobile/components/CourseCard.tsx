@@ -11,6 +11,7 @@ import { useColors } from "@/hooks/useColors";
 import { useProgress } from "@/context/ProgressContext";
 import { useFavorites } from "@/context/FavoritesContext";
 import { FavoriteButton } from "./FavoriteButton";
+import { Sticker } from "@/components/mf";
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_WIDTH = (SCREEN_WIDTH - 48) / 2;
@@ -68,19 +69,19 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
     
     for (let i = 1; i <= 5; i++) {
       if (i <= fullStars) {
-        stars.push(<MaterialIcons key={i} name="star" size={11} color="#F59E0B" />);
+        stars.push(<MaterialIcons key={i} name="star" size={11} color={colors.sunshine} />);
       } else if (i === fullStars + 1 && hasHalfStar) {
-        stars.push(<MaterialIcons key={i} name="star-half" size={11} color="#F59E0B" />);
+        stars.push(<MaterialIcons key={i} name="star-half" size={11} color={colors.sunshine} />);
       } else {
-        stars.push(<MaterialIcons key={i} name="star-outline" size={11} color="#E5E7EB" />);
+        stars.push(<MaterialIcons key={i} name="star-outline" size={11} color={colors.line} />);
       }
     }
     return stars;
   };
 
   const getBadgeInfo = () => {
-    if (course.isFree) return { text: "Free", color: "#16A34A" };
-    if (course.isBestseller) return { text: "Bestseller", color: "#F59E0B" };
+    if (course.isFree) return { text: "Free", color: colors.sprout, fg: colors.sproutInk };
+    if (course.isBestseller) return { text: "Bestseller", color: colors.butter, fg: colors.butterInk };
     return null;
   };
 
@@ -98,14 +99,14 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
         <View style={styles.horizontalThumbnailContainer}>
           <Image source={getOptimizedImageUrl(course.thumbnail, { width: 300, height: 200 })} cachePolicy="memory-disk" style={styles.horizontalThumbnail} contentFit="cover" transition={200} />
           {badge && (
-            <View style={[styles.badge, { backgroundColor: badge.color }]}>
-              <Text style={styles.badgeText}>{badge.text}</Text>
+            <View style={[styles.badge, { backgroundColor: badge.color, borderColor: colors.outline }]}>
+              <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.text}</Text>
             </View>
           )}
         </View>
         <View style={styles.horizontalContent}>
-          <View style={[styles.categoryPill, { backgroundColor: colors.accent }]}>
-            <Text style={[styles.categoryText, { color: colors.primary }]}>{course.category}</Text>
+          <View style={[styles.categoryPill, { backgroundColor: colors.mint }]}>
+            <Text style={[styles.categoryText, { color: colors.mintInk }]}>{course.category}</Text>
           </View>
           <View style={styles.titleRow}>
             <Text style={[styles.horizontalTitle, { color: colors.foreground, flex: 1 }]} numberOfLines={2}>
@@ -117,7 +118,7 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
               size={16}
             />
           </View>
-          <Text style={[styles.instructor, { color: colors.mutedForeground }]}>{course.instructor}</Text>
+                    {Number(course.reviews) > 0 && (
           <View style={styles.ratingRow}>
             <View style={styles.starsContainer}>
               {renderStars(course.rating)}
@@ -125,6 +126,7 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
             <Text style={[styles.ratingNumber, { color: colors.mutedForeground }]}>{course.rating}</Text>
             <Text style={[styles.reviewCount, { color: colors.mutedForeground }]}>({course.reviews})</Text>
           </View>
+          )}
           {isEnrolled && progress > 0 ? (
             <View style={styles.horizontalProgressContainer}>
               <View style={[styles.thinProgressTrack, { backgroundColor: colors.muted }]}>
@@ -148,12 +150,11 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
   }
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        compact ? styles.compactCard : styles.card,
-        { opacity: pressed ? 0.7 : 1 },
-      ]}
+    <Sticker
+      style={compact ? styles.compactCard : styles.card}
+      fill
       onPress={() => router.push({ pathname: "/course/[id]", params: { id: course.id } })}
+      accessibilityLabel={course.title}
     >
       <View style={styles.thumbnailContainer} onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}>
         {courseImages ? (
@@ -194,7 +195,7 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
                     key={i}
                     style={[
                       styles.dot,
-                      { backgroundColor: i === activeIndex ? "#0B6FAD" : "#D6E9F2" }
+                      { backgroundColor: i === activeIndex ? colors.foreground : colors.line }
                     ]}
                   />
                 ))}
@@ -205,14 +206,14 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
           <Image source={getOptimizedImageUrl(course.thumbnail, { width: 400, height: 260 })} cachePolicy="memory-disk" style={compact ? styles.compactThumbnail : styles.thumbnail} contentFit="cover" transition={200} />
         )}
         {badge && (
-          <View style={[styles.badge, { backgroundColor: badge.color }]}>
-            <Text style={styles.badgeText}>{badge.text}</Text>
+          <View style={[styles.badge, { backgroundColor: badge.color, borderColor: colors.outline }]}>
+            <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.text}</Text>
           </View>
         )}
       </View>
       <View style={styles.cardContent}>
-        <View style={[styles.categoryPill, { backgroundColor: colors.accent }]}>
-          <Text style={[styles.categoryText, { color: colors.primary }]}>{course.category}</Text>
+        <View style={[styles.categoryPill, { backgroundColor: colors.mint }]}>
+          <Text style={[styles.categoryText, { color: colors.mintInk }]}>{course.category}</Text>
         </View>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: colors.foreground, flex: 1 }]} numberOfLines={2}>
@@ -224,7 +225,7 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
             size={14}
           />
         </View>
-        <Text style={[styles.instructor, { color: colors.mutedForeground }]}>{course.instructor}</Text>
+                {Number(course.reviews) > 0 && (
         <View style={styles.ratingRow}>
           <View style={styles.starsContainer}>
             {renderStars(course.rating)}
@@ -232,6 +233,9 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
           <Text style={[styles.ratingNumber, { color: colors.mutedForeground }]}>{course.rating}</Text>
           <Text style={[styles.reviewCount, { color: colors.mutedForeground }]}>({course.reviews})</Text>
         </View>
+        )}
+        {/* Pushes the price / progress row to the bottom so cards in a row line up. */}
+        <View style={{ flexGrow: 1 }} />
         {isEnrolled && progress > 0 ? (
           <View style={styles.progressContainerBottom}>
             <View style={[styles.thinProgressTrack, { backgroundColor: colors.muted }]}>
@@ -250,15 +254,17 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
               {coursePriceLabel(course)}
             </Text>
             <Pressable
-              style={[styles.addBtn, { backgroundColor: colors.secondary }]}
+              style={[styles.addBtn, { backgroundColor: colors.orange, borderColor: colors.outline }]}
               onPress={() => router.push({ pathname: "/course/[id]", params: { id: course.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${course.title}`}
             >
-              <Feather name="plus" size={13} color="#FFF" />
+              <Feather name="plus" size={14} color={colors.onOrange} />
             </Pressable>
           </View>
         )}
       </View>
-    </Pressable>
+    </Sticker>
   );
 });
 
@@ -266,7 +272,7 @@ const styles = StyleSheet.create({
   // Vertical card - borderless modern style
   card: {
     width: CARD_WIDTH,
-    marginRight: 16,
+    marginRight: 8,
   },
   compactCard: {
     width: 170,
@@ -274,7 +280,7 @@ const styles = StyleSheet.create({
   },
   thumbnailContainer: {
     position: "relative",
-    borderRadius: 8,
+    borderRadius: 0,
     overflow: "hidden",
   },
   thumbnail: {
@@ -290,13 +296,13 @@ const styles = StyleSheet.create({
     top: 8,
     left: 8,
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 2,
   },
   badgeText: {
-    color: "#FFF",
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
   },
   titleRow: {
     flexDirection: "row",
@@ -304,6 +310,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardContent: {
+    flexGrow: 1,
     paddingTop: 10,
     paddingHorizontal: 12,
     paddingBottom: 10,
@@ -313,15 +320,15 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 999,
   },
   categoryText: {
-    fontSize: 10,
-    fontWeight: "600",
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
   },
   title: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 15,
+    fontFamily: "Fredoka_600SemiBold",
     lineHeight: 18,
   },
   instructor: {
@@ -347,8 +354,8 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   priceTextLarge: {
-    fontSize: 14,
-    fontWeight: "800",
+    fontSize: 16,
+    fontFamily: "Fredoka_700Bold",
     marginTop: 4,
     flex: 1,
   },
@@ -360,9 +367,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 999,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -406,8 +414,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   horizontalTitle: {
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 15,
+    fontFamily: "Fredoka_600SemiBold",
     lineHeight: 18,
   },
   horizontalProgressContainer: {

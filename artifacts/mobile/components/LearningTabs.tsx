@@ -136,14 +136,14 @@ export function LearningTabs({ module }: LearningTabsProps) {
                 Test your knowledge of "{module.title}"
               </Text>
               <Pressable
-                style={[styles.startQuizBtn, { backgroundColor: colors.primary }]}
+                style={[styles.startQuizBtn, { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   router.push({ pathname: "/quiz/[id]", params: { id: module.id, title: module.title } });
                 }}
               >
-                <Text style={styles.startQuizBtnText}>Start Quiz</Text>
-                <Feather name="arrow-right" size={18} color="#FFF" />
+                <Text style={[styles.startQuizBtnText, { color: colors.onOrange }]}>Start Quiz</Text>
+                <Feather name="arrow-right" size={18} color={colors.onOrange} />
               </Pressable>
             </View>
           </View>

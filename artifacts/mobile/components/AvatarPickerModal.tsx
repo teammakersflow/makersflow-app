@@ -9,10 +9,10 @@ import {
   Image,
   Platform,
 } from 'react-native';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
-import { TEXT_STYLES } from '@/constants/typography';
+import { MFButton } from '@/components/mf';
 import { PRESET_AVATARS, PresetAvatar } from '@/constants/avatars';
 
 interface AvatarPickerModalProps {
@@ -48,6 +48,8 @@ export function AvatarPickerModal({
     onClose();
   };
 
+  // Redesign: bottom sheet in the website style (outlined, theme colours,
+  // turquoise selection ring). Selection and save behaviour are unchanged.
   return (
     <Modal
       visible={visible}
@@ -56,19 +58,27 @@ export function AvatarPickerModal({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={[styles.modalCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close avatar picker" />
+        <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.outline }]}>
+          <View style={[styles.grabber, { backgroundColor: colors.line }]} />
           {/* Header */}
-          <View style={[styles.header, { borderBottomColor: colors.border }]}>
-            <View>
-              <Text style={[styles.title, TEXT_STYLES.pageTitle, { color: colors.foreground, fontSize: 18 }]}>
-                Choose Avatar
+          <View style={styles.header}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.title, { color: colors.foreground }]} accessibilityRole="header">
+                Choose avatar
               </Text>
-              <Text style={[styles.subtitle, TEXT_STYLES.description, { color: colors.mutedForeground }]}>
-                Select a profile illustration
+              <Text style={[styles.subtitle, { color: colors.slate }]}>
+                Pick a picture for your profile
               </Text>
             </View>
-            <Pressable onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.muted }]}>
-              <Feather name="x" size={20} color={colors.foreground} />
+            <Pressable
+              onPress={onClose}
+              style={({ pressed }) => [styles.closeBtn, { borderColor: colors.outline, backgroundColor: pressed ? colors.cloud : colors.card }]}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              hitSlop={6}
+            >
+              <Ionicons name="close" size={20} color={colors.foreground} />
             </Pressable>
           </View>
 
@@ -76,6 +86,7 @@ export function AvatarPickerModal({
           <ScrollView
             contentContainerStyle={styles.gridContainer}
             showsVerticalScrollIndicator={false}
+            accessibilityRole="radiogroup"
           >
             {PRESET_AVATARS.map((avatar) => {
               const isSelected = tempSelectedId === avatar.id;
@@ -87,29 +98,31 @@ export function AvatarPickerModal({
                     { opacity: pressed ? 0.8 : 1 },
                   ]}
                   onPress={() => handleSelect(avatar)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected, checked: isSelected }}
+                  accessibilityLabel={avatar.name}
                 >
                   <View
                     style={[
                       styles.avatarBorder,
                       {
-                        borderColor: isSelected ? colors.primary : colors.border,
-                        borderWidth: isSelected ? 3 : 1.5,
-                        backgroundColor: colors.card,
+                        borderColor: isSelected ? colors.outline : colors.line,
+                        borderWidth: isSelected ? 3 : 2,
+                        backgroundColor: isSelected ? colors.turquoise : colors.cloud,
                       },
                     ]}
                   >
                     <Image source={avatar.source} style={styles.avatarImage} />
                     {isSelected && (
-                      <View style={[styles.checkmarkBadge, { backgroundColor: colors.primary }]}>
-                        <Ionicons name="checkmark" size={14} color="#FFF" />
+                      <View style={[styles.checkmarkBadge, { backgroundColor: colors.navy, borderColor: colors.card }]}>
+                        <Ionicons name="checkmark" size={13} color="#FFFFFF" />
                       </View>
                     )}
                   </View>
                   <Text
                     style={[
                       styles.avatarName,
-                      TEXT_STYLES.label,
-                      { color: isSelected ? colors.primary : colors.mutedForeground, fontSize: 11 },
+                      { color: isSelected ? colors.foreground : colors.slate, fontFamily: isSelected ? 'Inter_600SemiBold' : 'Inter_500Medium' },
                     ]}
                     numberOfLines={1}
                   >
@@ -121,18 +134,8 @@ export function AvatarPickerModal({
           </ScrollView>
 
           {/* Footer Action */}
-          <View style={[styles.footer, { borderTopColor: colors.border }]}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.saveBtn,
-                { backgroundColor: colors.primary, opacity: pressed ? 0.9 : 1 },
-              ]}
-              onPress={handleSave}
-            >
-              <Text style={[styles.saveBtnText, TEXT_STYLES.button, { color: '#FFF' }]}>
-                Confirm Selection
-              </Text>
-            </Pressable>
+          <View style={[styles.footer, { borderTopColor: colors.line }]}>
+            <MFButton title="Use this avatar" variant="primary" fullWidth onPress={handleSave} disabled={!tempSelectedId} />
           </View>
         </View>
       </View>
@@ -143,37 +146,41 @@ export function AvatarPickerModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(15,23,42,0.55)',
     justifyContent: 'flex-end',
   },
   modalCard: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 2,
     borderBottomWidth: 0,
     maxHeight: '80%',
     paddingBottom: Platform.OS === 'ios' ? 34 : 20,
   },
+  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, marginTop: 10 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 20,
+    fontFamily: 'Fredoka_700Bold',
   },
   subtitle: {
     fontSize: 13,
+    fontFamily: 'Inter_400Regular',
     marginTop: 2,
   },
   closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -186,12 +193,12 @@ const styles = StyleSheet.create({
   },
   avatarWrapper: {
     alignItems: 'center',
-    width: 72,
+    width: 76,
   },
   avatarBorder: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
@@ -203,34 +210,23 @@ const styles = StyleSheet.create({
   },
   checkmarkBadge: {
     position: 'absolute',
-    top: -2,
-    right: -2,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    top: -4,
+    right: -4,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#FFF',
   },
   avatarName: {
-    marginTop: 4,
+    marginTop: 6,
     textAlign: 'center',
-    fontWeight: '600',
+    fontSize: 12,
   },
   footer: {
     paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: 1,
-  },
-  saveBtn: {
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
+    paddingTop: 14,
+    borderTopWidth: 1.5,
   },
 });

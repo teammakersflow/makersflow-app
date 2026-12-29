@@ -1,14 +1,20 @@
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View, Platform } from "react-native";
-import { useColors } from "@/hooks/useColors";
 import { router } from "expo-router";
+
+import { MFButton } from "@/components/mf";
+import { useColors } from "@/hooks/useColors";
 
 interface AuthPromptModalProps {
   visible: boolean;
   onClose: () => void;
 }
 
+/**
+ * Bottom sheet asking a guest to log in before an action that needs an account.
+ * Redesign: website style; labels match the website ("Log in", "Sign up").
+ */
 export function AuthPromptModal({ visible, onClose }: AuthPromptModalProps) {
   const colors = useColors();
 
@@ -31,37 +37,33 @@ export function AuthPromptModal({ visible, onClose }: AuthPromptModalProps) {
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.modal, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        />
+        <View style={[styles.modal, { backgroundColor: colors.card, borderColor: colors.outline }]}>
           {/* Handle bar for bottom sheet look */}
-          <View style={[styles.handleBar, { backgroundColor: colors.border }]} />
+          <View style={[styles.handleBar, { backgroundColor: colors.line }]} />
 
           {/* Header */}
           <View style={styles.header}>
-            <View style={[styles.iconContainer, { backgroundColor: colors.accent }]}>
-              <Feather name="lock" size={24} color={colors.primary} />
+            <View style={[styles.iconContainer, { backgroundColor: colors.mint, borderColor: colors.outline }]}>
+              <Feather name="lock" size={24} color={colors.mintInk} />
             </View>
-            <Text style={[styles.title, { color: colors.foreground }]}>Sign in to continue</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+            <Text style={[styles.title, { color: colors.foreground }]} accessibilityRole="header">
+              Log in to continue
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.slate }]}>
               Create a free account to enroll in courses, track progress, and purchase kits.
             </Text>
           </View>
 
           {/* Actions */}
           <View style={styles.actions}>
-            <Pressable
-              style={[styles.button, styles.primaryButton, { backgroundColor: colors.primary }]}
-              onPress={handleSignIn}
-            >
-              <Text style={styles.primaryButtonText}>Sign In</Text>
-            </Pressable>
-
-            <Pressable
-              style={[styles.button, styles.secondaryButton, { borderColor: colors.border }]}
-              onPress={handleCreateAccount}
-            >
-              <Text style={[styles.secondaryButtonText, { color: colors.foreground }]}>Create Account</Text>
-            </Pressable>
+            <MFButton title="Log in" onPress={handleSignIn} fullWidth />
+            <MFButton title="Sign up" variant="secondary" onPress={handleCreateAccount} fullWidth />
           </View>
         </View>
       </View>
@@ -72,7 +74,7 @@ export function AuthPromptModal({ visible, onClose }: AuthPromptModalProps) {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
     justifyContent: "flex-end",
   },
   backdrop: {
@@ -80,23 +82,18 @@ const styles = StyleSheet.create({
   },
   modal: {
     width: "100%",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 2,
     borderBottomWidth: 0,
     paddingTop: 12,
     paddingHorizontal: 24,
-    paddingBottom: Platform.OS === "ios" ? 40 : 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 20,
+    paddingBottom: Platform.OS === "ios" ? 40 : 28,
   },
   handleBar: {
-    width: 40,
+    width: 44,
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: 3,
     alignSelf: "center",
     marginBottom: 20,
   },
@@ -105,53 +102,29 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   iconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 14,
   },
   title: {
-    fontSize: 20,
-    fontWeight: "700",
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: "Fredoka_700Bold",
     textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: "Inter_400Regular",
     textAlign: "center",
-    lineHeight: 20,
     paddingHorizontal: 12,
   },
   actions: {
     gap: 12,
-  },
-  button: {
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-    borderRadius: 12,
-    minHeight: 48,
-  },
-  primaryButton: {
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  secondaryButton: {
-    borderWidth: 1,
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#FFF",
-  },
-  secondaryButtonText: {
-    fontSize: 16,
-    fontWeight: "600",
   },
 });

@@ -18,6 +18,15 @@
  */
 export const DIGITAL_COURSE_PURCHASES_IN_APP = false as const;
 
+/**
+ * Sell paid courses in the Android app through Google Play Billing.
+ * Keep false until internal testing passes. With it off, the app shows
+ * "Premium" and no Buy button, exactly as before. This is separate from
+ * DIGITAL_COURSE_PURCHASES_IN_APP (Razorpay), which must stay false: Google
+ * Play does not allow selling courses in the app any other way.
+ */
+export const PLAY_BILLING_COURSES = false as const;
+
 /** Product kinds that may be sold through the in-app (Razorpay) store. */
 export function isPhysicalStoreProduct(p: { is_course?: unknown; isCourse?: unknown; course_id?: unknown; courseId?: unknown; type?: unknown; category?: unknown } | null | undefined): boolean {
   if (!p) return false;

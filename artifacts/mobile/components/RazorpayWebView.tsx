@@ -193,7 +193,7 @@ export function RazorpayWebView({
   function requestClose() {
     Alert.alert(
       "Cancel payment?",
-      "If you have already completed the payment, it will be confirmed automatically and appear in My Orders.",
+      "If you have already completed the payment, don't pay again: check My Orders in a few minutes, and contact support if the order isn't there.",
       [
         { text: "Continue paying", style: "cancel" },
         { text: "Close", style: "destructive", onPress: onDismiss },

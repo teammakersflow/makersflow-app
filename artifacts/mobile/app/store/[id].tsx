@@ -1,6 +1,5 @@
 import { isPhysicalStoreProduct } from "@/constants/commerce";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useFavorites } from "@/context/FavoritesContext";
 import { router, useLocalSearchParams, Stack, useFocusEffect } from "expo-router";
@@ -25,6 +24,8 @@ import { SPACING } from "@/constants/spacing";
 import { useCart } from "@/context/CartContext";
 import { Product } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
+import { EmptyState } from "@/components/EmptyState";
+import { MFButton } from "@/components/mf";
 import { DetailSkeleton } from "@/components/SkeletonLoader";
 import { cacheManager } from "@/services/cacheManager";
 import { productService } from "@/services/productService";
@@ -388,8 +389,15 @@ export default function ProductDetailScreen() {
 
   if (!product) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.foreground, padding: 24, fontFamily: "Inter_400Regular" }}>Product not found.</Text>
+      <View style={[styles.container, { backgroundColor: colors.background, justifyContent: "center" }]}>
+        <EmptyState
+          icon="cube-outline"
+          tint="peach"
+          title="Kit not found"
+          message="This kit may have been removed. Browse the other kits instead."
+          actionLabel="Browse kits"
+          onAction={() => router.replace("/(tabs)/store")}
+        />
       </View>
     );
   }
@@ -400,7 +408,7 @@ export default function ProductDetailScreen() {
       <View style={[styles.container, { backgroundColor: colors.background, alignItems: "center", justifyContent: "center", padding: 24 }]}>
         <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 16, textAlign: "center" }}>This item is not available in the app.</Text>
         <Pressable onPress={() => router.back()} style={{ marginTop: 16 }} accessibilityRole="button">
-          <Text style={{ color: "#0B6FAD", fontFamily: "Inter_600SemiBold" }}>Go back</Text>
+          <Text style={{ color: colors.teal, fontFamily: "Inter_600SemiBold" }}>Go back</Text>
         </Pressable>
       </View>
     );
@@ -408,6 +416,11 @@ export default function ProductDetailScreen() {
 
   const isInCart = items.some((i) => i.product.id === product.id);
   const discount = Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100);
+  // Only show a saving when there is a real higher original price.
+  const hasDiscount = product.originalPrice > product.price && discount > 0;
+  // Reviews shown: approved list if loaded, else the product's own count.
+  const reviewCount = allReviews.length || product.reviews || 0;
+  const shownRating = avgRating ?? product.rating ?? 0;
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   function handleAddToCart() {
@@ -448,7 +461,8 @@ export default function ProductDetailScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#0B6FAD']}
+            colors={[colors.orange]}
+            tintColor={colors.teal}
           />
         }
       >
@@ -458,7 +472,9 @@ export default function ProductDetailScreen() {
             height={320}
           >
             <Pressable
-              style={[styles.backCircle, { top: topPad + 8 }]}
+              style={[styles.backCircle, styles.roundBtn, { top: topPad + 8, backgroundColor: colors.card, borderColor: colors.outline }]}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
               onPress={() => {
                 if (router.canGoBack()) {
                   router.back();
@@ -467,27 +483,32 @@ export default function ProductDetailScreen() {
                 }
               }}
             >
-              <Ionicons name="arrow-back" size={20} color="#0B6FAD" />
+              <Ionicons name="arrow-back" size={20} color={colors.foreground} />
             </Pressable>
             <Pressable
-              style={[styles.shareCircle, { top: topPad + 8 }]}
+              style={[styles.shareCircle, styles.roundBtn, { top: topPad + 8, backgroundColor: colors.card, borderColor: colors.outline }]}
               onPress={handleShare}
+              accessibilityRole="button"
+              accessibilityLabel="Share this kit"
             >
-              <Ionicons name="share-social" size={20} color="#0B6FAD" />
+              <Ionicons name="share-social-outline" size={20} color={colors.foreground} />
             </Pressable>
             <Pressable
-              style={[styles.heartCircle, { top: topPad + 8 }]}
+              style={[styles.heartCircle, styles.roundBtn, { top: topPad + 8, backgroundColor: colors.card, borderColor: colors.outline }]}
               onPress={handleToggleWishlist}
+              accessibilityRole="button"
+              accessibilityLabel={isWishlisted ? "Remove from saved" : "Save this kit"}
+              accessibilityState={{ selected: isWishlisted }}
             >
               <Ionicons
                 name={isWishlisted ? "heart" : "heart-outline"}
                 size={20}
-                color={isWishlisted ? "#EF4444" : "#0B6FAD"}
+                color={isWishlisted ? colors.orange : colors.foreground}
               />
             </Pressable>
           </ImageGallery>
           {product.badge && (
-            <View style={[styles.badge, { backgroundColor: colors.secondary, bottom: 16, left: 16 }]}>
+            <View style={[styles.badge, { backgroundColor: colors.navy, bottom: 16, left: 16 }]}>
               <Text style={styles.badgeText}>{product.badge}</Text>
             </View>
           )}
@@ -495,47 +516,56 @@ export default function ProductDetailScreen() {
 
         <View style={styles.content}>
           {isOfflineCached && (
-            <View style={{ backgroundColor: "#FEF3C7", padding: 10, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
-              <Ionicons name="cloud-offline" size={16} color="#D97706" />
-              <Text style={{ color: "#92400E", fontSize: 13, fontFamily: "Inter_600SemiBold" }}>
-                Offline Mode — Showing cached product details
+            <View style={[styles.offlineBanner, { backgroundColor: colors.butter, borderColor: colors.outline }]}>
+              <Ionicons name="cloud-offline-outline" size={16} color={colors.butterInk} />
+              <Text style={{ flex: 1, color: colors.butterInk, fontSize: 13, fontFamily: "Inter_500Medium" }}>
+                You're offline. Showing saved kit details.
               </Text>
             </View>
           )}
-          <Text style={[styles.subcategory, { color: colors.mutedForeground }]}>{product.subcategory}</Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>{product.title}</Text>
+          <Text style={[styles.title, { color: colors.foreground }]} accessibilityRole="header">{product.title}</Text>
 
           <View style={styles.priceRow}>
-            <Text style={[styles.price, { color: "#0B6FAD" }]}>₹{product.price}</Text>
-            <Text style={[styles.originalPrice, { color: colors.mutedForeground }]}>₹{product.originalPrice}</Text>
-            <View style={[styles.discountBadge, { backgroundColor: "#DCFCE7" }]}>
-              <Text style={[styles.discountText, { color: "#16A34A" }]}>{discount}% off</Text>
-            </View>
+            <Text style={[styles.price, { color: colors.foreground }]}>₹{product.price}</Text>
+            {hasDiscount && (
+              <>
+                <Text style={[styles.originalPrice, { color: colors.slate }]}>₹{product.originalPrice}</Text>
+                <View style={[styles.discountBadge, { backgroundColor: colors.sprout }]}>
+                  <Text style={[styles.discountText, { color: colors.sproutInk }]}>
+                    Save ₹{product.originalPrice - product.price} ({discount}% off)
+                  </Text>
+                </View>
+              </>
+            )}
           </View>
+          <Text style={[styles.gstNote, { color: colors.slate }]}>Plus GST and delivery, shown at checkout.</Text>
 
-          <View style={styles.ratingRow}>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Ionicons
-                key={i}
-                name={i <= Math.round(avgRating ?? product.rating) ? "star" : "star-outline"}
-                size={16}
-                color={i <= Math.round(avgRating ?? product.rating) ? "#F59E0B" : "#D6E9F2"}
-              />
-            ))}
-            <Text style={[styles.ratingText, { color: colors.mutedForeground }]}>
-              {(avgRating ?? product.rating).toFixed(1)} ({allReviews.length || product.reviews} review{(allReviews.length || product.reviews) !== 1 ? "s" : ""})
-            </Text>
-          </View>
+          {/* Rating only when there are reviews (no "0.0 (0 reviews)") */}
+          {reviewCount > 0 && shownRating > 0 && (
+            <View style={styles.ratingRow}>
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Ionicons
+                  key={i}
+                  name={i <= Math.round(shownRating) ? "star" : "star-outline"}
+                  size={16}
+                  color={i <= Math.round(shownRating) ? colors.orange : colors.line}
+                />
+              ))}
+              <Text style={[styles.ratingText, { color: colors.slate }]}>
+                {shownRating.toFixed(1)} ({reviewCount} review{reviewCount !== 1 ? "s" : ""})
+              </Text>
+            </View>
+          )}
 
           {/* Stock status badge */}
-          <View style={[styles.stockBadge, { backgroundColor: product.inStock ? "#DCF7F4" : "#FEE2E2" }]}>
+          <View style={[styles.stockBadge, { backgroundColor: product.inStock ? colors.sprout : colors.peach }]}>
             <Ionicons
               name={product.inStock ? "checkmark-circle" : "close-circle"}
               size={14}
-              color={product.inStock ? "#17E5D3" : "#EF4444"}
+              color={product.inStock ? colors.sproutInk : colors.peachInk}
             />
-            <Text style={[styles.stockBadgeText, { color: product.inStock ? "#0B6FAD" : "#EF4444" }]}>
-              {product.inStock ? "In Stock" : "Out of Stock"}
+            <Text style={[styles.stockBadgeText, { color: product.inStock ? colors.sproutInk : colors.peachInk }]}>
+              {product.inStock ? "In stock" : "Out of stock"}
             </Text>
           </View>
 
@@ -543,9 +573,12 @@ export default function ProductDetailScreen() {
           {product.inStock && (
             <View style={styles.quantityContainer}>
               <Text style={[styles.quantityLabel, { color: colors.foreground }]}>Quantity</Text>
-              <View style={[styles.stepperWrapper, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.stepperWrapper, { backgroundColor: colors.card, borderColor: colors.outline }]}>
                 <Pressable
-                  style={styles.stepperBtn}
+                  style={[styles.stepperBtn, { backgroundColor: colors.cloud }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Decrease quantity"
+                  hitSlop={6}
                   onPress={() => {
                     if (isInCart) {
                       decrementQuantity(product.id);
@@ -554,13 +587,16 @@ export default function ProductDetailScreen() {
                     }
                   }}
                 >
-                  <Text style={styles.stepperText}>-</Text>
+                  <Ionicons name="remove" size={18} color={colors.foreground} />
                 </Pressable>
-                <Text style={[styles.quantityVal, { color: colors.foreground }]}>
+                <Text style={[styles.quantityVal, { color: colors.foreground }]} accessibilityLabel="Quantity">
                   {isInCart ? (items.find((i) => i.product.id === product.id)?.quantity || 1) : localQty}
                 </Text>
                 <Pressable
-                  style={styles.stepperBtn}
+                  style={[styles.stepperBtn, { backgroundColor: colors.cloud }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Increase quantity"
+                  hitSlop={6}
                   onPress={() => {
                     if (isInCart) {
                       addToCart(product);
@@ -569,30 +605,30 @@ export default function ProductDetailScreen() {
                     }
                   }}
                 >
-                  <Text style={styles.stepperText}>+</Text>
+                  <Ionicons name="add" size={18} color={colors.foreground} />
                 </Pressable>
               </View>
             </View>
           )}
 
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>About this product</Text>
-          <Text style={[styles.description, { color: colors.mutedForeground }]}>{product.description}</Text>
+          <Text style={[styles.description, { color: colors.bodySlate }]}>{product.description}</Text>
 
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>What's included</Text>
           {product.features.map((feat, idx) => (
             <View key={idx} style={styles.featureRow}>
-              <Ionicons name="checkmark-circle" size={16} color="#17E5D3" />
+              <Ionicons name="checkmark-circle" size={18} color={colors.teal} />
               <Text style={[styles.featureText, { color: colors.foreground }]}>{feat}</Text>
             </View>
           ))}
 
           {/* Average Rating Block (Muted Background) */}
           {allReviews.length > 0 && (
-            <View style={[styles.avgRatingRowBlock, { backgroundColor: colors.muted, borderRadius: 14, marginTop: 16 }]}>
+            <View style={[styles.avgRatingRowBlock, { backgroundColor: colors.cloud, borderRadius: 16, marginTop: 16 }]}>
               <StarRating rating={Math.round(avgRating ?? 0)} size={20} readonly />
               <Text style={[styles.avgRatingText, { color: colors.foreground }]}>
                 {(avgRating ?? 0).toFixed(1)}{" "}
-                <Text style={{ color: colors.mutedForeground, fontWeight: "400" }}>
+                <Text style={{ color: colors.slate, fontFamily: "Inter_400Regular" }}>
                   ({allReviews.length} rating{allReviews.length !== 1 ? "s" : ""})
                 </Text>
               </Text>
@@ -601,7 +637,7 @@ export default function ProductDetailScreen() {
 
           {/* Rate Product Card (Only if user has purchased the product) */}
           {hasPurchased && (
-            <View style={[styles.rateCard, { backgroundColor: colors.card, borderColor: colors.border, marginTop: 16 }]}>
+            <View style={[styles.rateCard, { backgroundColor: colors.card, borderColor: colors.outline, marginTop: 16 }]}>
               {/* Show current review status badge */}
               {myReview && !reviewSubmitted && (
                 <View style={{
@@ -609,26 +645,26 @@ export default function ProductDetailScreen() {
                   paddingVertical: 6, paddingHorizontal: 12,
                   borderRadius: 20, alignSelf: "flex-start", marginBottom: 10,
                   backgroundColor:
-                    myReview.status === "approved" ? "#DCFCE7" :
-                    myReview.status === "rejected" ? "#FEE2E2" : "#FEF9C3",
+                    myReview.status === "approved" ? colors.sprout :
+                    myReview.status === "rejected" ? colors.peach : colors.butter,
                 }}>
                   <Ionicons
                     name={myReview.status === "approved" ? "checkmark-circle" : myReview.status === "rejected" ? "close-circle" : "time"}
                     size={14}
-                    color={myReview.status === "approved" ? "#16A34A" : myReview.status === "rejected" ? "#DC2626" : "#CA8A04"}
+                    color={myReview.status === "approved" ? colors.sproutInk : myReview.status === "rejected" ? colors.peachInk : colors.butterInk}
                   />
                   <Text style={{
                     fontSize: 12, fontFamily: "Inter_600SemiBold",
-                    color: myReview.status === "approved" ? "#16A34A" : myReview.status === "rejected" ? "#DC2626" : "#CA8A04",
+                    color: myReview.status === "approved" ? colors.sproutInk : myReview.status === "rejected" ? colors.peachInk : colors.butterInk,
                   }}>
-                    {myReview.status === "approved" ? "Review Approved" : myReview.status === "rejected" ? "Review Rejected" : "Pending Approval"}
+                    {myReview.status === "approved" ? "Review approved" : myReview.status === "rejected" ? "Review rejected" : "Waiting for approval"}
                   </Text>
                 </View>
               )}
               {reviewSubmitted ? (
                 <View style={styles.thankYouRow}>
-                  <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                  <Text style={[styles.thankYouText, { color: "#10B981" }]}>
+                  <Ionicons name="checkmark-circle" size={20} color={colors.sproutInk} />
+                  <Text style={[styles.thankYouText, { color: colors.sproutInk }]}>
                     Review submitted! It will appear after approval.
                   </Text>
                 </View>
@@ -649,34 +685,24 @@ export default function ProductDetailScreen() {
                           styles.commentInput,
                           {
                             backgroundColor: colors.background,
-                            borderColor: colors.border,
+                            borderColor: colors.outline,
                             color: colors.foreground,
                           },
                         ]}
                         placeholder="Share your thoughts (optional)..."
-                        placeholderTextColor={colors.mutedForeground}
+                        placeholderTextColor={colors.slate}
                         value={draftComment}
                         onChangeText={setDraftComment}
                         multiline
                         numberOfLines={3}
                         maxLength={500}
                       />
-                      <Pressable
-                        style={[
-                          styles.submitBtn,
-                          { backgroundColor: "#0B6FAD", opacity: reviewSubmitting ? 0.6 : 1 },
-                        ]}
+                      <MFButton
+                        title={myReview ? "Update review" : "Submit review"}
                         onPress={handleSubmitReview}
-                        disabled={reviewSubmitting}
-                      >
-                        {reviewSubmitting ? (
-                          <ActivityIndicator size="small" color="#FFF" />
-                        ) : (
-                          <Text style={styles.submitBtnText}>
-                            {myReview ? "Update Review" : "Submit Review"}
-                          </Text>
-                        )}
-                      </Pressable>
+                        loading={reviewSubmitting}
+                        fullWidth
+                      />
                     </>
                   )}
                 </>
@@ -691,12 +717,12 @@ export default function ProductDetailScreen() {
               {(showAllReviews ? allReviews : allReviews.slice(0, 3)).map((review: any) => (
                 <View
                   key={review.id}
-                  style={[styles.reviewItem, { backgroundColor: colors.card, borderColor: colors.border }]}
+                  style={[styles.reviewItem, { backgroundColor: colors.card, borderColor: colors.line }]}
                 >
                   <View style={styles.reviewHeader}>
                     <StarRating rating={review.rating} size={14} readonly />
-                    <Text style={[styles.reviewMeta, { color: colors.mutedForeground }]}>
-                      Verified Buyer ·{" "}
+                    <Text style={[styles.reviewMeta, { color: colors.slate }]}>
+                      MakersFlow maker ·{" "}
                       {new Date(review.created_at).toLocaleDateString("en-IN", {
                         day: "numeric",
                         month: "short",
@@ -715,8 +741,9 @@ export default function ProductDetailScreen() {
                 <Pressable
                   onPress={() => setShowAllReviews((prev) => !prev)}
                   style={styles.showAllBtn}
+                  accessibilityRole="button"
                 >
-                  <Text style={[styles.showAllText, { color: "#0B6FAD" }]}>
+                  <Text style={[styles.showAllText, { color: colors.teal }]}>
                     {showAllReviews ? "Show less" : `Show all ${allReviews.length} reviews →`}
                   </Text>
                 </Pressable>
@@ -732,25 +759,37 @@ export default function ProductDetailScreen() {
           styles.cta,
           {
             backgroundColor: colors.card,
-            borderTopColor: colors.border,
+            borderTopColor: colors.line,
             paddingBottom: Platform.OS === "web" ? 20 : insets.bottom + 8,
           },
         ]}
       >
         <View style={styles.ctaRow}>
           <Pressable
-            style={[styles.ghostBtn, { borderColor: "#0B6FAD", opacity: product.inStock ? 1 : 0.5 }]}
+            style={({ pressed }) => [
+              styles.ghostBtn,
+              {
+                backgroundColor: pressed ? colors.cloud : colors.card,
+                borderColor: product.inStock ? colors.outline : colors.line,
+                opacity: product.inStock ? 1 : 0.6,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !product.inStock || isInCart }}
             onPress={handleAddToCart}
             disabled={!product.inStock || isInCart}
           >
-            <Ionicons name="cart" size={18} color="#0B6FAD" />
-            <Text style={[styles.ghostBtnText, { color: "#0B6FAD" }]}>
+            <Ionicons name={isInCart ? "checkmark" : "cart-outline"} size={18} color={colors.foreground} />
+            <Text style={[styles.ghostBtnText, { color: colors.foreground }]}>
               {isInCart ? "In Cart" : "Add to Cart"}
             </Text>
           </Pressable>
 
           <Pressable
-            style={{ flex: 1.2, height: 48, opacity: product.inStock ? 1 : 0.5 }}
+            style={{ flex: 1.2, height: 52 }}
+            accessibilityRole="button"
+            accessibilityLabel="Buy now"
+            accessibilityState={{ disabled: !product.inStock }}
             onPress={() => {
               requireAuth(() => {
                 if (!product?.id) return;
@@ -770,15 +809,27 @@ export default function ProductDetailScreen() {
             }}
             disabled={!product.inStock}
           >
-            <LinearGradient
-              colors={["#0B6FAD", "#17E5D3"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.buyNowBtn}
-            >
-              <Ionicons name="flash" size={18} color="#FFF" />
-              <Text style={styles.buyNowText}>Buy Now</Text>
-            </LinearGradient>
+            {({ pressed }) => (
+              <View style={{ flex: 1 }}>
+                {product.inStock && !pressed && (
+                  <View pointerEvents="none" style={[styles.buyNowShadow, { backgroundColor: colors.outline }]} />
+                )}
+                <View
+                  style={[
+                    styles.buyNowBtn,
+                    product.inStock
+                      ? { backgroundColor: colors.orange, borderColor: colors.outline }
+                      : { backgroundColor: colors.cloud, borderColor: colors.line },
+                    product.inStock && pressed && { transform: [{ translateX: 3 }, { translateY: 3 }] },
+                  ]}
+                >
+                  <Ionicons name="flash" size={18} color={product.inStock ? colors.onOrange : colors.slate} />
+                  <Text style={[styles.buyNowText, { color: product.inStock ? colors.onOrange : colors.slate }]}>
+                    {product.inStock ? "Buy now" : "Out of stock"}
+                  </Text>
+                </View>
+              </View>
+            )}
           </Pressable>
         </View>
       </View>
@@ -791,133 +842,86 @@ const styles = StyleSheet.create({
   imageContainer: { position: "relative", height: 280 },
   image: { width: "100%", height: "100%", resizeMode: "cover" },
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.2)" },
-  paginationContainer: {
-    position: "absolute",
-    bottom: 16,
-    alignSelf: "center",
+  // Round outlined buttons on the photo (back, share, save)
+  roundBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backCircle: { position: "absolute", left: 16 },
+  shareCircle: { position: "absolute", right: 68 },
+  heartCircle: { position: "absolute", right: 16 },
+  badge: { position: "absolute", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
+  badgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  content: { padding: 20, gap: 12 },
+  offlineBanner: {
     flexDirection: "row",
-    gap: 6,
-    zIndex: 10,
-  },
-  paginationDot: {
-    height: 8,
-    borderRadius: 4,
-  },
-  paginationDotActive: {
-    backgroundColor: "#0B6FAD",
-    width: 16,
-  },
-  paginationDotInactive: {
-    backgroundColor: "rgba(255, 255, 255, 0.5)",
-    width: 8,
-  },
-  backCircle: {
-    position: "absolute",
-    left: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
     alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    gap: 8,
+    padding: 10,
+    borderRadius: 14,
+    borderWidth: 2,
+    marginBottom: 4,
   },
-  shareCircle: {
-    position: "absolute",
-    right: 68,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  heartCircle: {
-    position: "absolute",
-    right: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  badge: { position: "absolute", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
-  badgeText: { fontSize: 12, fontFamily: "Fredoka_700Bold", color: "#FFF" },
-  content: { padding: 20, gap: 10 },
-  subcategory: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 1 },
-  title: { fontSize: 22, fontFamily: "Fredoka_700Bold", lineHeight: 28 },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  price: { fontSize: 26, fontFamily: "Fredoka_700Bold" },
+  title: { fontSize: 26, fontFamily: "Fredoka_700Bold", lineHeight: 32 },
+  priceRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 },
+  price: { fontSize: 30, lineHeight: 36, fontFamily: "Fredoka_700Bold" },
   originalPrice: { fontSize: 16, fontFamily: "Inter_400Regular", textDecorationLine: "line-through" },
-  discountBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  discountText: { fontSize: 12, fontFamily: "Fredoka_700Bold" },
+  discountBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  discountText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  gstNote: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: -6 },
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  ratingText: { fontSize: 13, fontFamily: "Inter_400Regular", marginLeft: 4 },
-  sectionTitle: { fontSize: 17, fontFamily: "Fredoka_700Bold", marginTop: 4 },
-  description: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 22 },
-  featureRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  featureText: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  cta: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 1 },
+  ratingText: { fontSize: 13, fontFamily: "Inter_500Medium", marginLeft: 4 },
+  sectionTitle: { fontSize: 20, fontFamily: "Fredoka_700Bold", marginTop: 10 },
+  description: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 23 },
+  featureRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  featureText: { flex: 1, fontSize: 15, lineHeight: 22, fontFamily: "Inter_400Regular" },
+  cta: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 2 },
   stockBadge: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   stockBadgeText: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_600SemiBold",
   },
   stepperWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 24,
-    borderWidth: 1.5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    gap: 12,
+    borderRadius: 999,
+    borderWidth: 2,
+    padding: 4,
+    gap: 14,
   },
   stepperBtn: {
-    width: 28,
-    height: 28,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },
-  stepperText: {
-    fontSize: 18,
-    fontFamily: "Fredoka_700Bold",
-    color: "#0B6FAD",
-  },
   quantityVal: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
+    minWidth: 20,
+    textAlign: "center",
+    fontSize: 17,
+    fontFamily: "Fredoka_700Bold",
   },
   quantityContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginVertical: 8,
+    marginVertical: 6,
   },
   quantityLabel: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Inter_600SemiBold",
   },
   ctaRow: {
@@ -931,14 +935,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    backgroundColor: "#FFFFFF",
+    height: 52,
+    borderRadius: 999,
+    borderWidth: 2,
   },
   ghostBtnText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Fredoka_600SemiBold",
+  },
+  buyNowShadow: {
+    position: "absolute",
+    top: 3,
+    left: 3,
+    right: -3,
+    bottom: -3,
+    borderRadius: 999,
   },
   buyNowBtn: {
     flex: 1,
@@ -946,13 +957,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    height: 48,
-    borderRadius: 24,
+    borderRadius: 999,
+    borderWidth: 2,
+    marginRight: 3,
+    marginBottom: 3,
   },
   buyNowText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Fredoka_600SemiBold",
-    color: "#FFF",
   },
   avgRatingRowBlock: {
     flexDirection: "row",
@@ -966,35 +978,24 @@ const styles = StyleSheet.create({
     fontFamily: "Fredoka_700Bold",
   },
   rateCard: {
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
     gap: 12,
-    borderWidth: 1,
+    borderWidth: 2,
   },
   rateTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontFamily: "Fredoka_700Bold",
   },
   commentInput: {
-    borderWidth: 1,
-    borderRadius: 10,
+    borderWidth: 2,
+    borderRadius: 14,
     padding: 12,
-    fontSize: 14,
-    lineHeight: 20,
-    minHeight: 80,
-    textAlignVertical: "top",
-  },
-  submitBtn: {
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-  },
-  submitBtnText: {
     fontSize: 15,
-    fontFamily: "Fredoka_700Bold",
-    color: "#FFF",
+    lineHeight: 21,
+    minHeight: 84,
+    textAlignVertical: "top",
+    fontFamily: "Inter_400Regular",
   },
   thankYouRow: {
     flexDirection: "row",
@@ -1003,15 +1004,16 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   thankYouText: {
+    flex: 1,
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
   },
   reviewItem: {
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 14,
     gap: 8,
-    borderWidth: 1,
-    marginBottom: 8,
+    borderWidth: 2,
+    marginBottom: 10,
   },
   reviewHeader: {
     flexDirection: "row",
@@ -1019,17 +1021,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   reviewMeta: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter_500Medium",
   },
   reviewComment: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontStyle: "italic",
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: "Inter_400Regular",
   },
   showAllBtn: {
-    paddingVertical: 8,
+    paddingVertical: 10,
     alignItems: "center",
+    minHeight: 44,
+    justifyContent: "center",
   },
   showAllText: {
     fontSize: 14,

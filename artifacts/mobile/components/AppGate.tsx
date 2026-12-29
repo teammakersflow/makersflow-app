@@ -15,9 +15,11 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import * as Application from "expo-application";
 import { useAuth } from "@/context/AuthContext";
+import { isPlayBillingEnabled, restorePurchases } from "@/services/playBillingService";
 import { registerForPushNotifications } from "@/lib/pushNotifications";
 
 const BIOMETRIC_KEY = "makersflow_biometric_enabled";
@@ -29,6 +31,9 @@ function isExpoGo(): boolean {
     Platform.OS === "web"
   );
 }
+
+/** Id of the last notification tap already opened (see AppGate effect 2). */
+const LAST_HANDLED_NOTIFICATION_KEY = "@makersflow_last_handled_notification";
 
 export function AppGate({ children }: { children: React.ReactNode }) {
   const { user, authInitialized } = useAuth();
@@ -57,6 +62,19 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [user?.id]);
 
+  // Google Play course purchases: resend any purchase our server hasn't
+  // confirmed yet (app closed mid-purchase, or a pending UPI payment that has
+  // since completed). Google refunds unconfirmed purchases after 3 days.
+  // Does nothing unless PLAY_BILLING_COURSES is on (Android only).
+  useEffect(() => {
+    if (!user?.id || !isPlayBillingEnabled()) return;
+    restorePurchases().catch(() => {});
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") restorePurchases().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [user?.id]);
+
   // M-17 (2026-11-10): re-send lesson progress queued while offline or after a
   // failed save, on sign-in, on return to the foreground and on reconnect.
   const { addReconnectListener } = useNetwork();
@@ -78,6 +96,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   //    getLastNotificationResponseAsync and routed after a short delay that
   //    lets the root navigator mount.
   //  - Payloads are validated by routeForNotification (untrusted input).
+  //  - Android keeps returning the LAST tapped notification from
+  //    getLastNotificationResponseAsync on every later launch, so the id of
+  //    each handled tap is saved and the stored response cleared. Otherwise
+  //    every normal launch reopened that notification's page.
   const handledResponseIds = useRef(new Set<string>());
   useEffect(() => {
     if (isExpoGo()) return;
@@ -87,11 +109,23 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     } catch {
       return; // expo-notifications not available
     }
+    const forget = () => {
+      try {
+        if (Notifications.clearLastNotificationResponse) Notifications.clearLastNotificationResponse();
+        else Notifications.clearLastNotificationResponseAsync?.()?.catch?.(() => {});
+      } catch {
+        // older expo-notifications: the saved id below still prevents repeats
+      }
+    };
     const go = (response: any) => {
       try {
         const reqId = String(response?.notification?.request?.identifier ?? "");
         if (reqId && handledResponseIds.current.has(reqId)) return;
-        if (reqId) handledResponseIds.current.add(reqId);
+        if (reqId) {
+          handledResponseIds.current.add(reqId);
+          AsyncStorage.setItem(LAST_HANDLED_NOTIFICATION_KEY, reqId).catch(() => {});
+        }
+        forget();
         router.push(routeForNotification(response?.notification?.request?.content?.data) as any);
       } catch {
         // ignore malformed payloads
@@ -100,8 +134,17 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     const sub = Notifications.addNotificationResponseReceivedListener(go);
     let coldStartTimer: ReturnType<typeof setTimeout> | null = null;
     Notifications.getLastNotificationResponseAsync?.()
-      .then((last: any) => {
-        if (last) coldStartTimer = setTimeout(() => go(last), 600);
+      .then(async (last: any) => {
+        if (!last) return;
+        const reqId = String(last?.notification?.request?.identifier ?? "");
+        const lastHandled = await AsyncStorage.getItem(LAST_HANDLED_NOTIFICATION_KEY).catch(() => null);
+        if (!reqId || reqId === lastHandled) {
+          // Already opened on an earlier launch (or no id to tell): a normal
+          // launch, so stay on Home / Sign in.
+          forget();
+          return;
+        }
+        coldStartTimer = setTimeout(() => go(last), 600);
       })
       .catch(() => {});
     return () => {

@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { MFButton } from "@/components/mf";
 import { useColors } from "@/hooks/useColors";
 
 export type ErrorFallbackProps = {
@@ -70,36 +71,24 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
       ) : null}
 
       <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.foreground }]}>
+        <View style={[styles.iconCircle, { backgroundColor: colors.peach, borderColor: colors.outline }]}>
+          <Feather name="alert-triangle" size={32} color={colors.peachInk} />
+        </View>
+
+        <Text style={[styles.title, { color: colors.foreground }]} accessibilityRole="header">
           Something went wrong
         </Text>
 
-        <Text style={[styles.message, { color: colors.mutedForeground }]}>
-          Please reload the app to continue.
+        <Text style={[styles.message, { color: colors.slate }]}>
+          The app hit a problem. Restart it to carry on.
         </Text>
 
-        <Pressable
-          onPress={handleRestart}
-          style={({ pressed }) => [
-            styles.button,
-            {
-              backgroundColor: colors.primary,
-              opacity: pressed ? 0.9 : 1,
-              transform: [{ scale: pressed ? 0.98 : 1 }],
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.buttonText,
-              { color: colors.primaryForeground },
-            ]}
-          >
-            Try Again
-          </Text>
-        </Pressable>
+        <MFButton title="Restart app" onPress={handleRestart} />
 
-        <Pressable
+        <MFButton
+          title="Go back"
+          variant="secondary"
+          icon={<Feather name="arrow-left" size={16} color={colors.foreground} />}
           onPress={() => {
             resetError();
             if (router.canGoBack()) {
@@ -108,22 +97,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
               router.replace("/(tabs)");
             }
           }}
-          style={({ pressed }) => [
-            styles.button,
-            styles.backButton,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              opacity: pressed ? 0.9 : 1,
-              transform: [{ scale: pressed ? 0.98 : 1 }],
-            },
-          ]}
-        >
-          <Feather name="arrow-left" size={16} color={colors.foreground} />
-          <Text style={[styles.buttonText, { color: colors.foreground }]}>
-            Go Back
-          </Text>
-        </Pressable>
+        />
       </View>
 
       {__DEV__ ? (
@@ -210,20 +184,31 @@ const styles = StyleSheet.create({
   content: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 16,
+    gap: 14,
     width: "100%",
     maxWidth: 600,
   },
+  iconCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   title: {
-    fontSize: 28,
-    fontWeight: "700",
+    fontSize: 26,
+    lineHeight: 32,
+    fontFamily: "Fredoka_700Bold",
     textAlign: "center",
-    lineHeight: 40,
   },
   message: {
-    fontSize: 16,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: "Inter_400Regular",
     textAlign: "center",
-    lineHeight: 24,
+    maxWidth: 340,
+    marginBottom: 4,
   },
   topButton: {
     position: "absolute",
@@ -235,34 +220,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
-  },
-  button: {
-    paddingVertical: 16,
-    borderRadius: 8,
-    paddingHorizontal: 24,
-    minWidth: 200,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderWidth: 1,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  buttonText: {
-    fontWeight: "600",
-    textAlign: "center",
-    fontSize: 16,
   },
   modalOverlay: {
     flex: 1,

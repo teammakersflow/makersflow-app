@@ -379,10 +379,10 @@ export default function ProgressScreen() {
             Sign in to see your enrolled courses, learning streaks, weekly activity, and completion stats.
           </Text>
           <Pressable
-            style={{ marginTop: 8, backgroundColor: '#0B6FAD', borderRadius: 28, paddingVertical: 14, paddingHorizontal: 40, alignItems: 'center', width: '100%' }}
+            style={{ marginTop: 8, backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline, borderRadius: 28, paddingVertical: 14, paddingHorizontal: 40, alignItems: 'center', width: '100%' }}
             onPress={() => router.push('/(auth)/login')}
           >
-            <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#fff' }}>Sign In</Text>
+            <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 16, color: colors.onOrange }}>Sign In</Text>
           </Pressable>
           <Pressable
             style={{ borderRadius: 28, paddingVertical: 14, paddingHorizontal: 40, alignItems: 'center', width: '100%', borderWidth: 1.5, borderColor: colors.border }}
@@ -406,7 +406,7 @@ export default function ProgressScreen() {
       }}
       showsVerticalScrollIndicator={false}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0B6FAD']} />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
       }
     >
       {/* Header */}
@@ -421,7 +421,7 @@ export default function ProgressScreen() {
           style={styles.cartBtn}
           onPress={() => router.push("/(tabs)/store")}
         >
-          <Ionicons name="cart" size={20} color="#0B6FAD" />
+          <Ionicons name="cart" size={20} color={colors.foreground} />
         </Pressable>
       </View>
 
@@ -442,8 +442,8 @@ export default function ProgressScreen() {
               ]}
               onPress={() => setCurrentTab(tab.id as any)}
             >
-              <Ionicons name={tab.icon as any} size={14} color={isActive ? "#FFF" : colors.mutedForeground} />
-              <Text style={[styles.segmentLabel, { color: isActive ? "#FFF" : colors.mutedForeground, fontFamily: isActive ? "Inter_600SemiBold" : "Inter_400Regular" }]}>
+              <Ionicons name={tab.icon as any} size={14} color={isActive ? colors.primaryForeground : colors.mutedForeground} />
+              <Text style={[styles.segmentLabel, { color: isActive ? colors.primaryForeground : colors.mutedForeground, fontFamily: isActive ? "Inter_600SemiBold" : "Inter_400Regular" }]}>
                 {tab.label}
               </Text>
             </Pressable>
@@ -474,11 +474,11 @@ export default function ProgressScreen() {
             Enroll in courses to track your progress and achieve your learning goals
           </Text>
           <Pressable
-            style={[styles.emptyBtn, { backgroundColor: "#0B6FAD" }]}
+            style={[styles.emptyBtn, { backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline }]}
             onPress={() => router.push("/(tabs)/courses")}
           >
-            <Text style={styles.emptyBtnText}>Browse Courses</Text>
-            <Ionicons name="chevron-forward" size={18} color="#FFF" />
+            <Text style={[styles.emptyBtnText, { color: colors.onOrange }]}>Browse Courses</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.onOrange} />
           </Pressable>
         </View>
       ) : (
@@ -486,56 +486,56 @@ export default function ProgressScreen() {
           {currentTab === "courses" && (
             <View style={{ gap: 16 }}>
               {/* Stats Summary Grid */}
-              <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16 }}>
                 <View style={{ flex: 1, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 12, alignItems: "center" }}>
-                  <Ionicons name="time" size={20} color="#0B6FAD" />
-                  <Text style={{ fontSize: 15, fontFamily: "Inter_700Bold", color: colors.foreground, marginTop: 4 }}>
+                  <Ionicons name="time" size={20} color={colors.primary} />
+                  <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.foreground, marginTop: 4 }}>
                     {formatTotalTime(stats.totalTimeSpent)}
                   </Text>
-                  <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_500Medium" }}>Study Time</Text>
+                  <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_600SemiBold" }}>Study Time</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 12, alignItems: "center" }}>
-                  <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                  <Text style={{ fontSize: 15, fontFamily: "Inter_700Bold", color: colors.foreground, marginTop: 4 }}>
+                  <Ionicons name="checkmark-circle" size={20} color={colors.sproutInk} />
+                  <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.foreground, marginTop: 4 }}>
                     {stats.totalLessonsCompleted}
                   </Text>
-                  <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_500Medium" }}>Lessons Done</Text>
+                  <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_600SemiBold" }}>Lessons Done</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 12, alignItems: "center" }}>
-                  <Ionicons name="ribbon" size={20} color="#F59E0B" />
-                  <Text style={{ fontSize: 15, fontFamily: "Inter_700Bold", color: colors.foreground, marginTop: 4 }}>
+                  <Ionicons name="ribbon" size={20} color={colors.sunshine} />
+                  <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.foreground, marginTop: 4 }}>
                     {stats.coursesCompleted}
                   </Text>
-                  <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_500Medium" }}>Certificates</Text>
+                  <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_600SemiBold" }}>Certificates</Text>
                 </View>
               </View>
 
               {isLoadingCourses ? (
-                <ActivityIndicator color="#0B6FAD" style={{ marginTop: 20 }} />
+                <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} />
               ) : coursesWithProgress.length > 0 ? (
                 <>
                   {/* Hero Active Course Card */}
                   {coursesWithProgress[0] && (
-                    <View style={{ backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5, borderRadius: 18, padding: 16, gap: 12 }}>
+                    <View style={{ backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5, borderRadius: 18, padding: 16, gap: 12, marginHorizontal: 16 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                         <Image source={coursesWithProgress[0].thumbnail} style={{ width: 54, height: 54, borderRadius: 12 }} />
                         <View style={{ flex: 1 }}>
-                          <View style={{ backgroundColor: "rgba(11, 111, 173, 0.1)", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, alignSelf: "flex-start", marginBottom: 4 }}>
-                            <Text style={{ fontSize: 10, fontFamily: "Inter_700Bold", color: "#0B6FAD" }}>ACTIVE COURSE</Text>
+                          <View style={{ backgroundColor: colors.mint, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, alignSelf: "flex-start", marginBottom: 4 }}>
+                            <Text style={{ fontSize: 10, fontFamily: "Inter_600SemiBold", color: colors.mintInk }}>ACTIVE COURSE</Text>
                           </View>
-                          <Text style={{ fontSize: 15, fontFamily: "Inter_700Bold", color: colors.foreground }} numberOfLines={1}>
+                          <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.foreground }} numberOfLines={1}>
                             {coursesWithProgress[0].courseTitle}
                           </Text>
                         </View>
                       </View>
                       <View style={{ gap: 6 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                          <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_500Medium" }}>Course Progress</Text>
-                          <Text style={{ fontSize: 13, fontFamily: "Inter_700Bold", color: "#0B6FAD" }}>{coursesWithProgress[0].progress}%</Text>
+                          <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_600SemiBold" }}>Course Progress</Text>
+                          <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.primary }}>{coursesWithProgress[0].progress}%</Text>
                         </View>
                         <View style={{ height: 8, backgroundColor: colors.muted, borderRadius: 4, overflow: "hidden" }}>
                           <LinearGradient
-                            colors={["#0B6FAD", "#17E5D3"]}
+                            colors={[colors.primary, colors.primary]}
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 0 }}
                             style={{ height: "100%", width: `${coursesWithProgress[0].progress}%` }}
@@ -543,16 +543,16 @@ export default function ProgressScreen() {
                         </View>
                       </View>
                       <Pressable
-                        style={{ backgroundColor: "#0B6FAD", borderRadius: 12, paddingVertical: 10, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6 }}
+                        style={{ backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline, borderRadius: 12, paddingVertical: 10, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6 }}
                         onPress={() => router.push({ pathname: "/course/[id]", params: { id: coursesWithProgress[0].courseId } })}
                       >
-                        <Text style={{ color: "#FFF", fontSize: 13, fontFamily: "Inter_700Bold" }}>Continue Learning</Text>
-                        <Ionicons name="play" size={14} color="#FFF" />
+                        <Text style={{ color: colors.onOrange, fontSize: 13, fontFamily: "Inter_600SemiBold" }}>Continue Learning</Text>
+                        <Ionicons name="play" size={14} color={colors.onOrange} />
                       </Pressable>
                     </View>
                   )}
 
-                  <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: colors.foreground, marginTop: 4 }}>All Enrolled Courses</Text>
+                  <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: colors.foreground, marginTop: 4, marginHorizontal: 16 }}>All Enrolled Courses</Text>
 
                   {/* Enrolled courses with progress bars */}
                   {coursesWithProgress.map((c) => (
@@ -567,13 +567,13 @@ export default function ProgressScreen() {
                         <View style={styles.courseProgressRow}>
                           <View style={[styles.courseProgressTrack, { backgroundColor: colors.muted }]}>
                             <LinearGradient
-                              colors={["#0B6FAD", "#17E5D3"]}
+                              colors={[colors.primary, colors.primary]}
                               start={{ x: 0, y: 0 }}
                               end={{ x: 1, y: 0 }}
-                              style={[styles.courseProgressFill, { width: `${c.progress}%` }]}
+                              style={[[styles.courseProgressFill, { backgroundColor: colors.primary }], { width: `${c.progress}%` }]}
                             />
                           </View>
-                          <Text style={styles.courseProgressPct}>{c.progress}%</Text>
+                          <Text style={[styles.courseProgressPct, { color: colors.primary }]}>{c.progress}%</Text>
                         </View>
                       </View>
                     </Pressable>
@@ -592,11 +592,11 @@ export default function ProgressScreen() {
                     {"Enroll in courses to track your progress\nand achieve your learning goals"}
                   </Text>
                   <Pressable
-                    style={{ backgroundColor: "#0B6FAD", paddingHorizontal: 28, paddingVertical: 14, borderRadius: 24, flexDirection: "row", alignItems: "center", gap: 8 }}
+                    style={{ backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.outline, paddingHorizontal: 28, paddingVertical: 14, borderRadius: 24, flexDirection: "row", alignItems: "center", gap: 8 }}
                     onPress={() => router.push("/(tabs)/courses")}
                   >
-                    <Text style={{ color: "#FFF", fontSize: 16, fontFamily: "Fredoka_600SemiBold" }}>Browse Courses</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#FFF" />
+                    <Text style={{ color: colors.onOrange, fontSize: 16, fontFamily: "Fredoka_600SemiBold" }}>Browse Courses</Text>
+                    <Ionicons name="chevron-forward" size={18} color={colors.onOrange} />
                   </Pressable>
                 </View>
               )}
@@ -619,8 +619,8 @@ export default function ProgressScreen() {
                     <Svg width={80} height={80} viewBox="0 0 100 100">
                       <Defs>
                         <SvgLinearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <Stop offset="0%" stopColor="#0B6FAD" />
-                          <Stop offset="100%" stopColor="#17E5D3" />
+                          <Stop offset="0%" stopColor={colors.primary} />
+                          <Stop offset="100%" stopColor={colors.secondary} />
                         </SvgLinearGradient>
                       </Defs>
                       <Circle
@@ -731,8 +731,8 @@ export default function ProgressScreen() {
                                   height: `${Math.max(height, 5)}%`,
                                   backgroundColor: hasActivity 
                                     ? isSelected 
-                                      ? "#0B6FAD" 
-                                      : "#17E5D3"
+                                      ? colors.primary 
+                                      : colors.secondary
                                     : colors.muted,
                                   transform: [{ scale: isSelected ? 1.1 : 1 }],
                                 },
@@ -743,7 +743,7 @@ export default function ProgressScreen() {
                             style={[
                               styles.activityDay,
                               {
-                                color: isSelected ? "#0B6FAD" : colors.mutedForeground,
+                                color: isSelected ? colors.primary : colors.mutedForeground,
                                 fontWeight: isSelected ? "700" : "600",
                               },
                             ]}
@@ -751,7 +751,7 @@ export default function ProgressScreen() {
                             {day.day}
                           </Text>
                           {hasActivity && (
-                            <View style={[styles.activityDot, { backgroundColor: "#0B6FAD" }]} />
+                            <View style={[styles.activityDot, { backgroundColor: colors.primary }]} />
                           )}
                         </Pressable>
                       );
@@ -805,7 +805,7 @@ export default function ProgressScreen() {
                         styles.badgeCard,
                         {
                           backgroundColor: colors.card,
-                          borderColor: badge.earned ? "#17E5D3" : colors.border,
+                          borderColor: badge.earned ? colors.primary : colors.border,
                           opacity: badge.earned ? 1 : 0.55,
                         },
                       ]}
@@ -855,11 +855,11 @@ export default function ProgressScreen() {
           {currentTab === "leaderboard" && (
             <View style={styles.leaderboardSection}>
               <View style={styles.leaderboardHeader}>
-                <Ionicons name="trophy" size={32} color="#F59E0B" />
+                <Ionicons name="trophy" size={32} color={colors.sunshine} />
                 <Text style={[styles.leaderboardTitle, { color: colors.foreground }]}>Top Learners</Text>
               </View>
               {isLoadingLeaderboard ? (
-                <ActivityIndicator color="#0B6FAD" style={{ marginTop: 20 }} />
+                <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} />
               ) : leaderboard.length === 0 ? (
                 <Text style={[styles.emptyActivityText, { color: colors.mutedForeground }]}>No leaderboard entries yet.</Text>
               ) : (
@@ -868,12 +868,12 @@ export default function ProgressScreen() {
                     key={item.rank}
                     style={[
                       styles.leaderboardRow,
-                      item.isSelf && { backgroundColor: '#0B6FAD', borderColor: '#0B6FAD' },
+                      item.isSelf && { backgroundColor: colors.primary, borderColor: colors.primary },
                     ]}
                   >
-                    <Text style={[styles.leaderboardRank, { color: colors.primary }, item.isSelf && { color: '#FFFFFF' }]}>#{item.rank}</Text>
-                    <Text style={[styles.leaderboardName, { color: colors.foreground }, item.isSelf && { color: '#FFFFFF' }]}>{item.name}</Text>
-                    <Text style={[styles.leaderboardPoints, { color: colors.mutedForeground }, item.isSelf && { color: '#E0F2FE' }]}>{item.points} pts</Text>
+                    <Text style={[styles.leaderboardRank, { color: colors.primary }, item.isSelf && { color: colors.primaryForeground }]}>#{item.rank}</Text>
+                    <Text style={[styles.leaderboardName, { color: colors.foreground }, item.isSelf && { color: colors.primaryForeground }]}>{item.name}</Text>
+                    <Text style={[styles.leaderboardPoints, { color: colors.mutedForeground }, item.isSelf && { color: colors.primaryForeground }]}>{item.points} pts</Text>
                   </View>
                 ))
               )}

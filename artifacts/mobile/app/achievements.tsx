@@ -281,7 +281,7 @@ export default function AchievementsScreen() {
         >
           {/* Deep Sea Stat Card */}
           <LinearGradient
-            colors={[colors.primary, colors.deepSeaDark || "#085380"]}
+            colors={[colors.primary, colors.deepSeaDark]}
             style={styles.statsCard}
           >
             <View style={styles.statCol}>
@@ -331,7 +331,7 @@ export default function AchievementsScreen() {
                 return (
                   <View key={badge.id} style={[styles.badgeItem, { opacity: 0.4 }]}>
                     <View style={[styles.badgeIconCircle, { backgroundColor: colors.muted }]}>
-                      <Ionicons name={badge.icon as any} size={28} color="#8A9CA6" />
+                      <Ionicons name={badge.icon as any} size={28} color={colors.slate} />
                       <View style={[styles.lockOverlay, { backgroundColor: "rgba(0,0,0,0.1)" }]}>
                         <Ionicons name="lock-closed" size={14} color="#FFF" />
                       </View>
@@ -354,7 +354,7 @@ export default function AchievementsScreen() {
           </Text>
           <View style={[styles.leaderboardCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {leaderboardLoading ? (
-              <ActivityIndicator size="small" color="#0B6FAD" style={{ padding: 16 }} />
+              <ActivityIndicator size="small" color={colors.primary} style={{ padding: 16 }} />
             ) : leaderboard.length === 0 ? (
               <Text style={{ color: colors.mutedForeground, textAlign: "center", padding: 16 }}>
                 Leaderboard is currently unavailable.
@@ -368,7 +368,7 @@ export default function AchievementsScreen() {
                     key={item.id || idx}
                     style={[
                       styles.leaderboardRow,
-                      isMe && { backgroundColor: "rgba(11, 111, 173, 0.08)" },
+                      isMe && { backgroundColor: colors.mint },
                       idx < leaderboard.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border },
                     ]}
                   >
@@ -404,7 +404,7 @@ export default function AchievementsScreen() {
                 style={[styles.exploreBtn, { backgroundColor: colors.primary }]}
                 onPress={() => router.push("/(tabs)/courses")}
               >
-                <Text style={[styles.exploreBtnText, TEXT_STYLES.button, { color: "#FFF", fontSize: 13 }]}>Browse Courses</Text>
+                <Text style={[styles.exploreBtnText, TEXT_STYLES.button, { color: colors.primaryForeground, fontSize: 13 }]}>Browse Courses</Text>
               </Pressable>
             </View>
           ) : (
@@ -415,7 +415,7 @@ export default function AchievementsScreen() {
                   style={[styles.certCard, { backgroundColor: colors.card, borderColor: colors.border }]}
                 >
                   <View style={[styles.certIconBg, { backgroundColor: colors.accent }]}>
-                    <Feather name="award" size={24} color="#F59E0B" />
+                    <Feather name="award" size={24} color={colors.sunshine} />
                   </View>
 
                   <View style={styles.certBody}>
@@ -429,7 +429,7 @@ export default function AchievementsScreen() {
                     <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
                       {/* View Button */}
                       <Pressable
-                        style={[styles.viewCertBtn, { backgroundColor: "#10B981", marginTop: 0 }]}
+                        style={[styles.viewCertBtn, { backgroundColor: colors.primary, marginTop: 0 }]}
                         onPress={() => {
                           handleMarkAsViewed(course.courseId);
                           router.push({
@@ -446,8 +446,8 @@ export default function AchievementsScreen() {
                           });
                         }}
                       >
-                        <Feather name="eye" size={12} color="#FFF" style={{ marginRight: 4 }} />
-                        <Text style={[styles.viewCertText, TEXT_STYLES.label, { color: "#FFF", fontSize: 12 }]}>View</Text>
+                        <Feather name="eye" size={12} color={colors.primaryForeground} style={{ marginRight: 4 }} />
+                        <Text style={[styles.viewCertText, TEXT_STYLES.label, { color: colors.primaryForeground, fontSize: 12 }]}>View</Text>
                       </Pressable>
 
                       {/* Download Button */}
@@ -470,8 +470,8 @@ export default function AchievementsScreen() {
                           });
                         }}
                       >
-                        <Feather name="download" size={12} color="#FFF" style={{ marginRight: 4 }} />
-                        <Text style={[styles.viewCertText, TEXT_STYLES.label, { color: "#FFF", fontSize: 12 }]}>Download</Text>
+                        <Feather name="download" size={12} color={colors.primaryForeground} style={{ marginRight: 4 }} />
+                        <Text style={[styles.viewCertText, TEXT_STYLES.label, { color: colors.primaryForeground, fontSize: 12 }]}>Download</Text>
                       </Pressable>
                     </View>
                   </View>
