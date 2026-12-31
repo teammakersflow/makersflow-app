@@ -17,6 +17,12 @@ describe("Google Play Billing service", () => {
     assert.match(commerce, /export const DIGITAL_COURSE_PURCHASES_IN_APP = false as const;/);
   });
 
+  test("the course API's play_product_id reaches the course page", () => {
+    // Without it the course page never asks Google for the price and shows "Premium".
+    const provider = read("services/courseDataProvider.ts");
+    assert.match(provider, /play_product_id: typeof raw\.play_product_id === 'string'/);
+  });
+
   test("billing only runs on Android with the switch on", () => {
     assert.match(svc, /PLAY_BILLING_COURSES && Platform\.OS === 'android'/);
     assert.match(svc, /if \(!isPlayBillingEnabled\(\)\) return false;/);

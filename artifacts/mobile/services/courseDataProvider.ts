@@ -59,6 +59,8 @@ function mapCourse(raw: any) {
       description: raw.description || '',
       images: raw.images || [],
       is_published: raw.is_published !== undefined ? Boolean(raw.is_published) : true,
+      // Google Play product for in-app purchase (course page shows Buy only when set).
+      play_product_id: typeof raw.play_product_id === 'string' && raw.play_product_id ? raw.play_product_id : null,
     };
   }
 }
