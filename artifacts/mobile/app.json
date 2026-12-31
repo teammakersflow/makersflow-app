@@ -78,7 +78,7 @@
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
       ],
-      "versionCode": 22
+      "versionCode": 23
     },
     "web": {
       "bundler": "metro",

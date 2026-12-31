@@ -25,7 +25,7 @@ export const DIGITAL_COURSE_PURCHASES_IN_APP = false as const;
  * DIGITAL_COURSE_PURCHASES_IN_APP (Razorpay), which must stay false: Google
  * Play does not allow selling courses in the app any other way.
  */
-export const PLAY_BILLING_COURSES = false as const;
+export const PLAY_BILLING_COURSES = true as const;
 
 /** Product kinds that may be sold through the in-app (Razorpay) store. */
 export function isPhysicalStoreProduct(p: { is_course?: unknown; isCourse?: unknown; course_id?: unknown; courseId?: unknown; type?: unknown; category?: unknown } | null | undefined): boolean {
