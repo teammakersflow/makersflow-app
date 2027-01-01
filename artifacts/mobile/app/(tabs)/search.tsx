@@ -95,6 +95,7 @@ export default function SearchScreen() {
             level: c.level ? (c.level.charAt(0).toUpperCase() + c.level.slice(1)) : "Beginner",
             price: Number(c.price) || 0,
             isFree: Boolean(c.is_free),
+            playProductId: typeof c.play_product_id === 'string' && c.play_product_id ? c.play_product_id : null,
             thumbnail: c.thumbnail_url 
               ? { uri: c.thumbnail_url } 
               : COURSE_FALLBACKS[idx % COURSE_FALLBACKS.length],
@@ -130,7 +131,7 @@ export default function SearchScreen() {
         id: String(c.id), title: c.title, category: c.category || "General",
         instructor: (c.profiles as any)?.full_name ?? "MakersFlow Instructor",
         level: c.level ? (c.level.charAt(0).toUpperCase() + c.level.slice(1)) : "Beginner",
-        price: Number(c.price) || 0, isFree: Boolean(c.is_free),
+        price: Number(c.price) || 0, isFree: Boolean(c.is_free), playProductId: typeof c.play_product_id === 'string' && c.play_product_id ? c.play_product_id : null,
         thumbnail: c.thumbnail_url ? { uri: c.thumbnail_url } : null,
         rating: 0, reviews: 0, description: c.description || "", modules: [],
       }));

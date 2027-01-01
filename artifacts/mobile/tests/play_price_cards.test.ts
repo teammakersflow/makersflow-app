@@ -21,3 +21,8 @@ test('course card shows the Play price, else Free/Premium', () => {
   assert.equal((src.match(/!course\.isFree && playPrice \? playPrice : coursePriceLabel\(course\)/g) || []).length, 2);
   assert.doesNotMatch(src.replace(/\/\/.*$/gm, ''), /website/i);
 });
+
+test('Courses tab and Search keep the Play product ID', () => {
+  assert.match(read('repositories/coursesRepository.ts'), /playProductId: typeof c\.play_product_id === 'string'/);
+  assert.equal((read('app/(tabs)/search.tsx').match(/playProductId: typeof c\.play_product_id === 'string'/g) || []).length, 2);
+});

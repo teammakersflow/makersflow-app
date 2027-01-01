@@ -45,6 +45,7 @@ export interface CourseCatalogItem {
   level: string;
   price: number;
   isFree: boolean;
+  playProductId?: string | null;
   thumbnail: any;
   instructor: string;
   rating: number;
@@ -109,6 +110,7 @@ async function fetchCatalog(): Promise<CourseCatalogItem[]> {
         : 'Beginner',
       price: c.price || 0,
       isFree: c.is_free,
+      playProductId: typeof c.play_product_id === 'string' && c.play_product_id ? c.play_product_id : null,
       thumbnail: firstThumbnailUrl(c.thumbnail_url)
         ? { uri: firstThumbnailUrl(c.thumbnail_url)! }
         : require('@/assets/images/courses/course_robotics.webp'),
