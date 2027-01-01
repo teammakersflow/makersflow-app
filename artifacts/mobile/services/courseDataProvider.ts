@@ -200,6 +200,7 @@ export async function fetchAllCourses() {
         level: c.level ? (c.level.charAt(0).toUpperCase() + c.level.slice(1)) : 'Beginner',
         price: Number(c.price) || 0,
         is_free: Boolean(c.is_free),
+        play_product_id: typeof c.play_product_id === 'string' && c.play_product_id ? c.play_product_id : null,
         thumbnail_url: c.thumbnail_url || null,
         slug: c.slug || '',
         description: c.description || '',
