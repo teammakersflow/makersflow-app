@@ -12,7 +12,7 @@ describe("Google Play Billing service", () => {
   const svc = read("services/playBillingService.ts");
   const commerce = read("constants/commerce.ts");
 
-  test("the new switch exists and is off; the old Razorpay course switch stays off", () => {
+  test("the Play Billing switch is on; the old Razorpay course switch stays off", () => {
     assert.match(commerce, /export const PLAY_BILLING_COURSES = true as const;/);
     assert.match(commerce, /export const DIGITAL_COURSE_PURCHASES_IN_APP = false as const;/);
   });

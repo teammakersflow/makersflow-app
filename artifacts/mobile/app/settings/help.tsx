@@ -17,7 +17,7 @@ const FAQS = [
   { q: "What payment methods are accepted in the store?", a: "For physical products and kits in the store, we accept UPI, Debit Cards, Credit Cards, Net Banking, and popular wallets via Razorpay. All transactions are encrypted." },
   {
     q: "What is the refund and replacement policy?",
-    a: "All sales are final. We do not offer refunds or replacements after a purchase is completed.\n\nIf you receive a damaged, defective, or incorrect product, contact our Support Team within 48 hours of delivery with your order details, clear photos, and an unboxing video (mandatory). After verification, we will review and resolve if eligible.",
+    a: "All kit and store product sales are final. We do not offer refunds or replacements after a purchase is completed. Courses bought in the Android app through Google Play follow Google Play's refund policy.\n\nIf you receive a damaged, defective, or incorrect product, contact our Support Team within 48 hours of delivery with your order details, clear photos, and an unboxing video (mandatory). After verification, we will review and resolve if eligible.",
   },
   { q: "The app is not loading or showing an error. What should I do?", a: "Try these steps:\n1. Check your internet connection.\n2. Close and reopen the app.\n3. Clear the app cache from phone settings.\n4. Update the app from the Play Store.\nIf the issue persists, contact us at team.makersflow@gmail.com." },
 ];
@@ -79,7 +79,7 @@ export default function HelpScreen() {
             <Text style={[styles.policyCardTitle, { color: colors.peachInk }]}>Refund & Replacement Policy</Text>
           </View>
           <Text style={[styles.policyCardBody, { color: colors.foreground }]}>
-            All sales are final. We do not offer refunds or replacements after a purchase has been completed.
+            All kit and store product sales are final. We do not offer refunds or replacements after a purchase has been completed. Courses bought in the Android app through Google Play follow Google Play's refund policy.
           </Text>
           <Text style={[styles.policyCardBody, { color: colors.foreground, marginTop: 6 }]}>
             If you receive a damaged, defective, or incorrect product, contact us within{" "}
