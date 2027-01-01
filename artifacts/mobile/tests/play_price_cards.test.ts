@@ -26,3 +26,8 @@ test('Courses tab and Search keep the Play product ID', () => {
   assert.match(read('repositories/coursesRepository.ts'), /playProductId: typeof c\.play_product_id === 'string'/);
   assert.equal((read('app/(tabs)/search.tsx').match(/playProductId: typeof c\.play_product_id === 'string'/g) || []).length, 2);
 });
+
+test('fetchAllCourses keeps play_product_id', () => {
+  const src = read('services/courseDataProvider.ts');
+  assert.equal((src.match(/play_product_id: typeof (raw|c)\.play_product_id === 'string'/g) || []).length, 2);
+});
