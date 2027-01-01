@@ -125,6 +125,8 @@ async function fetchCourses(): Promise<{ courses: any[]; popularCourses: any[] }
         : 'Beginner',
       price: c.price || 0,
       isFree: c.is_free,
+      // Google Play product (cards show the Play price when set).
+      playProductId: typeof c.play_product_id === 'string' && c.play_product_id ? c.play_product_id : null,
       thumbnail: firstThumbnailUrl(c.thumbnail_url)
         ? { uri: firstThumbnailUrl(c.thumbnail_url)! }
         : require('@/assets/images/courses/course_robotics.webp'),

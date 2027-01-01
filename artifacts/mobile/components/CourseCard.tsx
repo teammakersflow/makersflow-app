@@ -1,4 +1,5 @@
 import { coursePriceLabel } from "@/lib/courseAccess";
+import { usePlayPrice } from "@/lib/playPriceCache";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -28,6 +29,8 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
   const { getCourseProgress } = useProgress();
   const { isFavoriteCourse, toggleFavoriteCourse } = useFavorites();
   const courseProgress = getCourseProgress(course.id);
+  // Google Play price for paid courses sold in the app (null = keep Free/Premium).
+  const playPrice = usePlayPrice((course as any).playProductId ?? (course as any).play_product_id);
   const isEnrolled = !!courseProgress;
   const progress = courseProgress?.progress || 0;
   const isFavorite = isFavoriteCourse(course.id);
@@ -141,7 +144,7 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
             </View>
           ) : (
             <Text style={[styles.priceTextLarge, { color: colors.foreground }]}>
-              {coursePriceLabel(course)}
+              {!course.isFree && playPrice ? playPrice : coursePriceLabel(course)}
             </Text>
           )}
         </View>
@@ -251,7 +254,7 @@ export const CourseCard = React.memo(function CourseCard({ course, horizontal = 
         ) : (
           <View style={styles.actionRow}>
             <Text style={[styles.priceTextLarge, { color: colors.foreground }]}>
-              {coursePriceLabel(course)}
+              {!course.isFree && playPrice ? playPrice : coursePriceLabel(course)}
             </Text>
             <Pressable
               style={[styles.addBtn, { backgroundColor: colors.orange, borderColor: colors.outline }]}
